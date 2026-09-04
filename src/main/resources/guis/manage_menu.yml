@@ -1,0 +1,118 @@
+# PlayerWarps manage GUI customization.
+# Slots start at 0.
+# 54-slot layout:
+# 0  1  2  3  4  5  6  7  8
+# 9  10 11 12 13 14 15 16 17
+# 18 19 20 21 22 23 24 25 26
+# 27 28 29 30 31 32 33 34 35
+# 36 37 38 39 40 41 42 43 44
+# 45 46 47 48 49 50 51 52 53
+
+placeholders:
+  favorite-star: "&e★ "
+  no-description: ""
+
+manage:
+  title: "&8Your PlayerWarps"
+  size: 54
+
+  warp-slots:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 28
+    - 29
+    - 30
+    - 31
+    - 32
+    - 33
+    - 34
+    - 37
+    - 38
+    - 39
+    - 40
+    - 41
+    - 42
+    - 43
+
+  warp-item:
+    name: "&a&l%warp%"
+    lore:
+      - "%description%"
+      - "&aVisits: &f%visits%"
+      - "&aWorld: &f%world%"
+      - ""
+      - "&7(Left-Click to teleport)"
+      - "&7(Right-Click to delete)"
+
+  navigation:
+    close:
+      slot: 45
+      material: BARRIER
+      name: "&c&lClose"
+      lore:
+        - "&7Close this menu."
+    previous:
+      slot: 48
+      material: RED_DYE
+      name: "&ePrevious Page"
+      lore:
+        - "&7Go to page &f%previous_page%&7."
+    page:
+      slot: 49
+      material: PAPER
+      name: "&ePage %page_display%"
+      lore:
+        - "&7Page &f%page_display% &7of &f%total_pages%&7."
+    next:
+      slot: 50
+      material: GREEN_DYE
+      name: "&eNext Page"
+      lore:
+        - "&7Go to page &f%next_page%&7."
+
+  items:
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      name: " "
+      slots:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 5
+        - 6
+        - 7
+        - 8
+        - 9
+        - 17
+        - 18
+        - 26
+        - 27
+        - 35
+        - 36
+        - 44
+        - 46
+        - 47
+        - 51
+        - 52
+        - 53
+    header-icon:
+      material: SUNFLOWER
+      name: "&aYour Player Warps"
+      lore:
+        - "&7Left-click a warp to teleport."
+        - "&7Right-click a warp to delete it."
+      slots:
+        - 4

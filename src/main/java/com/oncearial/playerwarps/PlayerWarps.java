@@ -9,9 +9,11 @@ import com.oncearial.playerwarps.storage.WarpStorage;
 import com.oncearial.playerwarps.storage.FavoriteStorage;
 import com.oncearial.playerwarps.storage.FeaturedStorage;
 import com.oncearial.playerwarps.update.UpdateChecker;
+import net.milkbowl.vault.economy.Economy;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,17 +25,24 @@ public final class PlayerWarps extends JavaPlugin {
     private FeaturedStorage featured;
     private TeleportListener teleportListener;
     private UpdateChecker updateChecker;
-    private File guiFile;
-    private FileConfiguration guiConfig;
+    private File mainGuiFile;
+    private File manageGuiFile;
+    private FileConfiguration mainGuiConfig;
+    private FileConfiguration manageGuiConfig;
     private File messagesFile;
     private FileConfiguration messagesConfig;
+    private Economy economy;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        getConfig().options().copyDefaults(true);
+        saveConfig();
         saveResource("warps.yml", false);
-        saveResource("gui.yml", false);
+        saveGuiResource("guis/main_menu.yml");
+        saveGuiResource("guis/manage_menu.yml");
         saveResource("messages.yml", false);
+        migrateGuiConfig();
         migrateMessagesConfig();
         reloadGuiConfig();
         reloadMessagesConfig();
@@ -48,6 +57,7 @@ public final class PlayerWarps extends JavaPlugin {
         this.warpGui = new WarpGui(this);
         this.teleportListener = new TeleportListener(this);
         this.updateChecker = new UpdateChecker(this);
+        setupEconomy();
 
         PWarpCommand command = new PWarpCommand(this);
         getCommand("pwarp").setExecutor(command);
@@ -72,14 +82,17 @@ public final class PlayerWarps extends JavaPlugin {
         reloadConfig();
         reloadGuiConfig();
         reloadMessagesConfig();
+        setupEconomy();
         storage.load();
         favorites.load();
         featured.load();
     }
 
     public void reloadGuiConfig() {
-        guiFile = new File(getDataFolder(), "gui.yml");
-        guiConfig = YamlConfiguration.loadConfiguration(guiFile);
+        mainGuiFile = new File(getDataFolder(), "guis/main_menu.yml");
+        manageGuiFile = new File(getDataFolder(), "guis/manage_menu.yml");
+        mainGuiConfig = YamlConfiguration.loadConfiguration(mainGuiFile);
+        manageGuiConfig = YamlConfiguration.loadConfiguration(manageGuiFile);
     }
 
     public void reloadMessagesConfig() {
@@ -109,15 +122,66 @@ public final class PlayerWarps extends JavaPlugin {
         }
     }
 
+    private void migrateGuiConfig() {
+        File oldGuiFile = new File(getDataFolder(), "gui.yml");
+        if (!oldGuiFile.exists()) return;
+
+        File guiFolder = new File(getDataFolder(), "guis");
+        File mainGuiFile = new File(guiFolder, "main_menu.yml");
+        File manageGuiFile = new File(guiFolder, "manage_menu.yml");
+        if (mainGuiFile.exists() && manageGuiFile.exists()) return;
+
+        FileConfiguration oldGui = YamlConfiguration.loadConfiguration(oldGuiFile);
+        try {
+            if (!guiFolder.exists() && !guiFolder.mkdirs()) {
+                getLogger().warning("Could not create guis folder.");
+                return;
+            }
+            if (!mainGuiFile.exists()) {
+                FileConfiguration mainGui = new YamlConfiguration();
+                mainGui.set("placeholders", oldGui.get("placeholders"));
+                mainGui.set("browse", oldGui.get("browse"));
+                mainGui.save(mainGuiFile);
+            }
+            if (!manageGuiFile.exists()) {
+                FileConfiguration manageGui = new YamlConfiguration();
+                manageGui.set("placeholders", oldGui.get("placeholders"));
+                manageGui.set("manage", oldGui.get("manage"));
+                manageGui.save(manageGuiFile);
+            }
+            getLogger().info("Copied gui.yml into guis/main_menu.yml and guis/manage_menu.yml.");
+        } catch (IOException ex) {
+            getLogger().warning("Could not migrate GUI files: " + ex.getMessage());
+        }
+    }
+
+    private void saveGuiResource(String path) {
+        File file = new File(getDataFolder(), path);
+        if (!file.exists()) saveResource(path, false);
+    }
+
     public String message(String key) {
         return messagesConfig.getString("messages." + key, key);
+    }
+
+    private void setupEconomy() {
+        economy = null;
+        if (getServer().getPluginManager().getPlugin("Vault") == null) return;
+
+        RegisteredServiceProvider<Economy> provider = getServer().getServicesManager().getRegistration(Economy.class);
+        if (provider != null) {
+            economy = provider.getProvider();
+            getLogger().info("Vault economy support enabled.");
+        }
     }
 
     public FileConfiguration messagesConfig() {
         return messagesConfig;
     }
 
-    public FileConfiguration guiConfig() { return guiConfig; }
+    public Economy economy() { return economy; }
+    public FileConfiguration mainGuiConfig() { return mainGuiConfig; }
+    public FileConfiguration manageGuiConfig() { return manageGuiConfig; }
     public WarpStorage storage() { return storage; }
     public FavoriteStorage favorites() { return favorites; }
     public FeaturedStorage featured() { return featured; }

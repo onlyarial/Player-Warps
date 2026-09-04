@@ -2,8 +2,8 @@ package com.oncearial.playerwarps.command;
 
 import com.oncearial.playerwarps.PlayerWarps;
 import com.oncearial.playerwarps.model.PlayerWarp;
-import com.oncearial.playerwarps.util.ItemCosts;
 import com.oncearial.playerwarps.util.Text;
+import com.oncearial.playerwarps.util.WarpCosts;
 import com.oncearial.playerwarps.util.WarpNames;
 import org.bukkit.Material;
 import org.bukkit.command.*;
@@ -73,14 +73,15 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         if (!player.hasPermission("playerwarps.admin") && limit >= 0 && plugin.storage().countOwned(player.getUniqueId()) >= limit) {
             Text.send(player, prefix, msg("limit-reached")); return;
         }
-        List<ItemCosts.Cost> costs = costs();
-        if (plugin.getConfig().getBoolean("costs.enabled", true) && !costs.isEmpty()) {
-            if (!ItemCosts.has(player, costs)) {
-                Text.send(player, prefix, msg("cost-missing").replace("%cost%", ItemCosts.pretty(costs)));
+        WarpCosts.Cost cost = WarpCosts.readCreateCost(plugin);
+        if (plugin.getConfig().getBoolean("costs.enabled", true) && !cost.isEmpty()) {
+            String prettyCost = WarpCosts.pretty(plugin, cost);
+            WarpCosts.PaymentResult result = WarpCosts.pay(plugin, player, cost);
+            if (result != WarpCosts.PaymentResult.PAID) {
+                Text.send(player, prefix, costFailureMessage(result, "cost-missing").replace("%cost%", prettyCost));
                 return;
             }
-            ItemCosts.take(player, costs);
-            Text.send(player, prefix, msg("cost-taken").replace("%cost%", ItemCosts.pretty(costs)));
+            Text.send(player, prefix, msg("cost-taken").replace("%cost%", prettyCost));
         }
         Material icon = Material.matchMaterial(plugin.getConfig().getString("settings.default-icon", "ENDER_PEARL"));
         if (icon == null) icon = Material.ENDER_PEARL;
@@ -213,34 +214,36 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         String prefix = msg("prefix");
         if (!(sender instanceof Player player)) { Text.send(sender, prefix, msg("player-only")); return; }
         if (!player.hasPermission("playerwarps.feature") && !player.hasPermission("playerwarps.setfeatured") && !player.hasPermission("playerwarps.admin")) { Text.send(player, prefix, msg("no-permission")); return; }
+        if (!featuredEnabled()) { Text.send(player, prefix, msg("feature-disabled")); return; }
         if (args.length < 2) { Text.send(player, prefix, msg("usage-feature")); return; }
         String name = WarpNames.join(args, 1);
         Optional<PlayerWarp> optional = plugin.storage().getWarp(name);
         if (optional.isEmpty()) { Text.send(player, prefix, msg("warp-not-found")); return; }
         PlayerWarp warp = optional.get();
 
-        int maxSlots = plugin.guiConfig().getIntegerList("browse.featured.slots").size();
+        int maxSlots = plugin.mainGuiConfig().getIntegerList("browse.featured.slots").size();
         if (maxSlots <= 0) maxSlots = 6;
         if (plugin.featured().getFeatured().contains(WarpNames.normalize(warp.name()))) {
             Text.send(player, prefix, msg("featured-already").replace("%warp%", warp.name()));
             return;
         }
 
-        List<ItemCosts.Cost> featuredCosts = featuredCosts();
-        boolean chargesCost = !player.hasPermission("playerwarps.admin") && plugin.getConfig().getBoolean("costs.enabled", true) && !featuredCosts.isEmpty();
+        WarpCosts.Cost featuredCost = WarpCosts.readFeaturedCost(plugin);
+        boolean chargesCost = !player.hasPermission("playerwarps.admin") && plugin.getConfig().getBoolean("costs.enabled", true) && !featuredCost.isEmpty();
+        String prettyCost = WarpCosts.pretty(plugin, featuredCost);
         if (chargesCost && plugin.getConfig().getBoolean("settings.feature-confirmation", true) && !hasConfirmedFeature(player, warp)) {
             pendingFeatures.put(player.getUniqueId(), new PendingFeature(WarpNames.normalize(warp.name()), System.currentTimeMillis() + FEATURE_CONFIRM_MS));
-            Text.send(player, prefix, msg("feature-confirm").replace("%warp%", warp.name()).replace("%cost%", ItemCosts.pretty(featuredCosts)));
+            Text.send(player, prefix, msg("feature-confirm").replace("%warp%", warp.name()).replace("%cost%", prettyCost));
             return;
         }
 
         if (chargesCost) {
-            if (!ItemCosts.has(player, featuredCosts)) {
-                Text.send(player, prefix, msg("featured-cost-missing").replace("%cost%", ItemCosts.pretty(featuredCosts)));
+            WarpCosts.PaymentResult result = WarpCosts.pay(plugin, player, featuredCost);
+            if (result != WarpCosts.PaymentResult.PAID) {
+                Text.send(player, prefix, costFailureMessage(result, "featured-cost-missing").replace("%cost%", prettyCost));
                 return;
             }
-            ItemCosts.take(player, featuredCosts);
-            Text.send(player, prefix, msg("featured-cost-taken").replace("%cost%", ItemCosts.pretty(featuredCosts)));
+            Text.send(player, prefix, msg("featured-cost-taken").replace("%cost%", prettyCost));
         }
 
         pendingFeatures.remove(player.getUniqueId());
@@ -386,32 +389,29 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         return pending.normalizedWarpName().equals(WarpNames.normalize(warp.name()));
     }
 
+    private String costFailureMessage(WarpCosts.PaymentResult result, String missingMessageKey) {
+        return switch (result) {
+            case VAULT_UNAVAILABLE -> msg("vault-unavailable");
+            case WITHDRAW_FAILED -> msg("economy-withdraw-failed");
+            default -> msg(missingMessageKey);
+        };
+    }
+
+    private boolean featuredEnabled() {
+        return plugin.getConfig().getBoolean("settings.featured-warps-enabled", true);
+    }
+
     private record RenameParts(String oldName, String newName) {}
     private record DescriptionParts(String warpName, DescriptionAction action, int lineNumber, String description) {}
     private enum DescriptionAction { ADD, SET, REPLACE }
     private record PendingFeature(String normalizedWarpName, long expiresAt) {}
     private String msg(String key) { return plugin.message(key); }
-    @SuppressWarnings("unchecked")
-    private List<ItemCosts.Cost> costs() { return ItemCosts.readCosts((List<Map<?, ?>>)(List<?>) plugin.getConfig().getMapList("costs.create-warp")); }
-
-    @SuppressWarnings("unchecked")
-    private List<ItemCosts.Cost> featuredCosts() {
-        List<Map<?, ?>> featured =
-                (List<Map<?, ?>>)(List<?>) plugin.getConfig().getMapList("costs.featured-cost");
-
-        if (featured.isEmpty()) {
-            featured =
-                    (List<Map<?, ?>>)(List<?>) plugin.getConfig().getMapList("featured-cost");
-        }
-
-        return ItemCosts.readCosts(featured);
-    }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> base = new ArrayList<>(List.of("help", "set", "delete", "rename", "seticon", "desc", "list", "manage"));
-            if (sender.hasPermission("playerwarps.feature") || sender.hasPermission("playerwarps.setfeatured") || sender.hasPermission("playerwarps.admin")) base.add("feature");
+            if (featuredEnabled() && (sender.hasPermission("playerwarps.feature") || sender.hasPermission("playerwarps.setfeatured") || sender.hasPermission("playerwarps.admin"))) base.add("feature");
             if (sender.hasPermission("playerwarps.admin")) base.add("reload");
             for (PlayerWarp warp : plugin.storage().getWarps()) base.add(warp.name());
             return filter(base, args[0]);

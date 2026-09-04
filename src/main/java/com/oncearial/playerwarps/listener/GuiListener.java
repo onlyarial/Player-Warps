@@ -5,6 +5,7 @@ import com.oncearial.playerwarps.gui.WarpGuiHolder;
 import com.oncearial.playerwarps.model.PlayerWarp;
 import com.oncearial.playerwarps.util.Text;
 import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -36,14 +37,17 @@ public class GuiListener implements Listener {
         if (clicked == null || !clicked.hasItemMeta()) return;
 
         String base = holder.type() == WarpGuiHolder.Type.BROWSE ? "browse" : "manage";
-        int previousSlot = plugin.guiConfig().getInt(base + ".navigation.previous.slot", -1);
-        int nextSlot = plugin.guiConfig().getInt(base + ".navigation.next.slot", -1);
+        FileConfiguration gui = holder.type() == WarpGuiHolder.Type.BROWSE ? plugin.mainGuiConfig() : plugin.manageGuiConfig();
+        int closeSlot = gui.getInt(base + ".navigation.close.slot", -1);
+        int previousSlot = gui.getInt(base + ".navigation.previous.slot", -1);
+        int nextSlot = gui.getInt(base + ".navigation.next.slot", -1);
 
-        if (slot == previousSlot) {
-            if (holder.page() <= 0) {
-                player.closeInventory();
-                return;
-            }
+        if (slot == closeSlot) {
+            player.closeInventory();
+            return;
+        }
+
+        if (slot == previousSlot && holder.page() > 0) {
             if (holder.type() == WarpGuiHolder.Type.BROWSE) plugin.warpGui().openBrowse(player, holder.page() - 1);
             else plugin.warpGui().openManage(player, holder.page() - 1);
             return;

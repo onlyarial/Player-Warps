@@ -6,6 +6,7 @@ author: OnceArial
 description: Player warps for Paper 1.21.1 through 26.2
 website: https://github.com/onlyarial/Player-Warps
 folia-supported: false
+softdepend: [Vault]
 commands:
   pwarp:
     description: Player warps main command

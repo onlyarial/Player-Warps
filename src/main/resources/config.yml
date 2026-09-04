@@ -7,7 +7,9 @@ settings:
   cancel-teleport-on-move: true
   allow-cross-world: true
   default-icon: "ENDER_PEARL"
+  featured-warps-enabled: true
   feature-confirmation: true
+  show-descriptions-in-gui: true
 
   # Extra commands that open the public Player Warps GUI.
   gui-aliases:
@@ -24,12 +26,18 @@ world-naming:
   - world_2: Pod
 
 costs:
+  # Disabling this turns off all warp costs, including featured warp costs.
   enabled: true
+
   create-warp:
     - material: DIAMOND
       amount: 3
     - material: EXPERIENCE_BOTTLE
       amount: 16
+
+  create-warp-money:
+    enabled: false
+    amount: 0.0
 
   # Cost to run /pwarp feature <name>.
   # Admins with playerwarps.admin bypass this cost.
@@ -38,6 +46,10 @@ costs:
       amount: 16
     - material: EXPERIENCE_BOTTLE
       amount: 32
+
+  featured-money:
+    enabled: false
+    amount: 0.0
 
 update-checker:
   enabled: true

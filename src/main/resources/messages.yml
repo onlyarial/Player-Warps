@@ -27,6 +27,9 @@ messages:
   featured-cost-missing: "&cYou need: &e%cost% &cto feature a warp."
   featured-cost-taken: "&aFeatured cost paid: &e%cost%&a."
   feature-confirm: "&eFeature &f%warp% &efor &f%cost%&e? Run &f/pwarp feature %warp% &eagain within 30 seconds to confirm."
+  feature-disabled: "&cFeatured warps are disabled on this server."
+  vault-unavailable: "&cMoney costs are enabled, but Vault economy is not available."
+  economy-withdraw-failed: "&cThe economy payment could not be completed."
 
   teleport-starting: "&aTeleporting to &e%warp% &ain %seconds%s. Do not move."
   teleport-cancelled: "&cTeleport cancelled."

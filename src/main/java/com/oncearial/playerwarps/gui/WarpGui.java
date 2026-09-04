@@ -4,7 +4,7 @@ import com.oncearial.playerwarps.PlayerWarps;
 import com.oncearial.playerwarps.model.PlayerWarp;
 import com.oncearial.playerwarps.util.Text;
 import com.oncearial.playerwarps.util.WarpNames;
-import com.oncearial.playerwarps.util.ItemCosts;
+import com.oncearial.playerwarps.util.WarpCosts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -29,6 +29,10 @@ public class WarpGui {
 
     public void openBrowse(Player player, int page) {
         List<PlayerWarp> warps = new ArrayList<>(plugin.storage().getWarps());
+        if (featuredEnabled()) {
+            Set<String> featured = new HashSet<>(plugin.featured().getFeatured());
+            warps.removeIf(warp -> featured.contains(WarpNames.normalize(warp.name())));
+        }
         List<String> favorites = plugin.favorites().favorites(player.getUniqueId());
         warps.sort((a, b) -> {
             int ai = favorites.indexOf(WarpNames.normalize(a.name()));
@@ -52,8 +56,8 @@ public class WarpGui {
     private void open(Player player, int page, WarpGuiHolder.Type type, List<PlayerWarp> warps) {
         if (page < 0) page = 0;
 
-        FileConfiguration gui = plugin.guiConfig();
         String base = type == WarpGuiHolder.Type.BROWSE ? "browse" : "manage";
+        FileConfiguration gui = guiConfig(type);
 
         int size = gui.getInt(base + ".size", 54);
         if (size < 9) size = 9;
@@ -72,37 +76,41 @@ public class WarpGui {
         String title = Text.color(gui.getString(base + ".title", type == WarpGuiHolder.Type.BROWSE ? "&ePlayerWarps" : "&eYour Player Warps"));
         Inventory inv = Bukkit.createInventory(new WarpGuiHolder(type, page), size, title);
 
-        applyGuiItems(inv, base + ".items", page, totalPages);
-        if (type == WarpGuiHolder.Type.BROWSE) applyFeatured(inv, size, player);
+        applyGuiItems(inv, gui, base + ".items", page, totalPages);
+        if (type == WarpGuiHolder.Type.BROWSE && featuredEnabled()) applyFeatured(inv, size, player);
 
         int start = page * perPage;
         for (int i = 0; i < warpSlots.size() && start + i < warps.size(); i++) {
             int slot = warpSlots.get(i);
             if (slot >= 0 && slot < size) {
-                inv.setItem(slot, warpItem(warps.get(start + i), type == WarpGuiHolder.Type.MANAGE, player));
+                inv.setItem(slot, warpItem(gui, warps.get(start + i), type == WarpGuiHolder.Type.MANAGE, player));
             }
         }
 
+        int closeSlot = gui.getInt(base + ".navigation.close.slot", -1);
         int previousSlot = gui.getInt(base + ".navigation.previous.slot", -1);
         int nextSlot = gui.getInt(base + ".navigation.next.slot", -1);
         int pageSlot = gui.getInt(base + ".navigation.page.slot", -1);
 
-        // Always show the back slot. On page 1 it acts as Close.
-        if (previousSlot >= 0 && previousSlot < size) {
-            inv.setItem(previousSlot, configItem(page > 0 ? base + ".navigation.previous" : base + ".navigation.close", page, totalPages));
+        if (closeSlot >= 0 && closeSlot < size) {
+            inv.setItem(closeSlot, configItem(gui, base + ".navigation.close", page, totalPages));
+        }
+        if (page > 0 && previousSlot >= 0 && previousSlot < size) {
+            inv.setItem(previousSlot, configItem(gui, base + ".navigation.previous", page, totalPages));
         }
         if (page + 1 < totalPages && nextSlot >= 0 && nextSlot < size) {
-            inv.setItem(nextSlot, configItem(base + ".navigation.next", page, totalPages));
+            inv.setItem(nextSlot, configItem(gui, base + ".navigation.next", page, totalPages));
         }
         if (pageSlot >= 0 && pageSlot < size) {
-            inv.setItem(pageSlot, configItem(base + ".navigation.page", page, totalPages));
+            inv.setItem(pageSlot, configItem(gui, base + ".navigation.page", page, totalPages));
         }
 
         player.openInventory(inv);
     }
 
     private void applyFeatured(Inventory inv, int size, Player viewer) {
-        List<Integer> slots = plugin.guiConfig().getIntegerList("browse.featured.slots");
+        FileConfiguration gui = plugin.mainGuiConfig();
+        List<Integer> slots = gui.getIntegerList("browse.featured.slots");
         if (slots.isEmpty()) slots = List.of(45, 46, 47, 51, 52, 53);
 
         List<String> featured = plugin.featured().getFeatured();
@@ -111,25 +119,26 @@ public class WarpGui {
             if (slot < 0 || slot >= size) continue;
             if (i < featured.size()) {
                 Optional<PlayerWarp> warp = plugin.storage().getWarp(featured.get(i));
-                if (warp.isPresent()) inv.setItem(slot, warpItem(warp.get(), false, viewer));
+                if (warp.isPresent()) inv.setItem(slot, warpItem(gui, warp.get(), false, viewer));
             }
         }
     }
 
-    private void applyGuiItems(Inventory inv, String path, int page, int totalPages) {
-        ConfigurationSection section = plugin.guiConfig().getConfigurationSection(path);
+    private void applyGuiItems(Inventory inv, FileConfiguration gui, String path, int page, int totalPages) {
+        ConfigurationSection section = gui.getConfigurationSection(path);
         if (section == null) return;
 
         for (String key : section.getKeys(false)) {
+            if (key.equalsIgnoreCase("featured-panels") && !featuredEnabled()) continue;
             String itemPath = path + "." + key;
-            ItemStack item = configItem(itemPath, page, totalPages);
-            for (int slot : plugin.guiConfig().getIntegerList(itemPath + ".slots")) {
+            ItemStack item = configItem(gui, itemPath, page, totalPages);
+            for (int slot : gui.getIntegerList(itemPath + ".slots")) {
                 if (slot >= 0 && slot < inv.getSize()) inv.setItem(slot, item);
             }
         }
     }
 
-    private ItemStack warpItem(PlayerWarp warp, boolean manage, Player viewer) {
+    private ItemStack warpItem(FileConfiguration gui, PlayerWarp warp, boolean manage, Player viewer) {
         String path = manage ? "manage.warp-item" : "browse.warp-item";
         Material fallback = warp.icon() == null ? Material.ENDER_PEARL : warp.icon();
         ItemStack item = new ItemStack(fallback);
@@ -146,16 +155,16 @@ public class WarpGui {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
-        String name = plugin.guiConfig().getString(path + ".name", "&6%warp%");
-        meta.setDisplayName(Text.color(warpPlaceholders(name, warp, viewer)));
+        String name = gui.getString(path + ".name", "&6%warp%");
+        meta.setDisplayName(Text.color(warpPlaceholders(gui, name, warp, viewer)));
 
         List<String> lore = new ArrayList<>();
-        for (String line : plugin.guiConfig().getStringList(path + ".lore")) {
-            lore.addAll(warpLoreLines(line, warp, viewer));
+        for (String line : gui.getStringList(path + ".lore")) {
+            lore.addAll(warpLoreLines(gui, line, warp, viewer));
         }
         meta.setLore(lore);
 
-        int modelData = plugin.guiConfig().getInt(path + ".custom-model-data", 0);
+        int modelData = gui.getInt(path + ".custom-model-data", 0);
         if (modelData > 0) meta.setCustomModelData(modelData);
 
         meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "warp_name"), PersistentDataType.STRING, warp.name());
@@ -163,27 +172,31 @@ public class WarpGui {
         return item;
     }
 
-    private List<String> warpLoreLines(String input, PlayerWarp warp, Player viewer) {
+    private List<String> warpLoreLines(FileConfiguration gui, String input, PlayerWarp warp, Player viewer) {
+        if (input.contains("%description%") && !plugin.getConfig().getBoolean("settings.show-descriptions-in-gui", true)) {
+            return List.of();
+        }
+
         if (!input.contains("%description%")) {
-            return List.of(Text.color(warpPlaceholders(input, warp, viewer)));
+            return List.of(Text.color(warpPlaceholders(gui, input, warp, viewer)));
         }
 
         List<String> descriptionLines = warp.descriptionLines().isEmpty()
-                ? List.of(plugin.guiConfig().getString("placeholders.no-description", "&7No description set."))
+                ? List.of(gui.getString("placeholders.no-description", "&7No description set."))
                 : warp.descriptionLines();
 
         List<String> lines = new ArrayList<>();
         for (String descriptionLine : descriptionLines) {
-            lines.add(Text.color(warpPlaceholders(input.replace("%description%", descriptionLine), warp, viewer)));
+            lines.add(Text.color(warpPlaceholders(gui, input.replace("%description%", descriptionLine), warp, viewer)));
         }
         return lines;
     }
 
-    private String warpPlaceholders(String input, PlayerWarp warp, Player viewer) {
+    private String warpPlaceholders(FileConfiguration gui, String input, PlayerWarp warp, Player viewer) {
         boolean favorite = viewer != null && plugin.favorites().isFavorite(viewer.getUniqueId(), warp.name());
-        String description = warp.description().isBlank() ? plugin.guiConfig().getString("placeholders.no-description", "&7No description set.") : warp.description();
+        String description = warp.description().isBlank() ? gui.getString("placeholders.no-description", "&7No description set.") : warp.description();
         return input
-                .replace("%favorite_star%", favorite ? plugin.guiConfig().getString("placeholders.favorite-star", "&e★ ") : "")
+                .replace("%favorite_star%", favorite ? gui.getString("placeholders.favorite-star", "&e★ ") : "")
                 .replace("%warp%", displayName(warp.name()))
                 .replace("%warp_raw%", warp.name())
                 .replace("%description%", description)
@@ -213,23 +226,23 @@ public class WarpGui {
         return rawWorld;
     }
 
-    private ItemStack configItem(String path, int page, int totalPages) {
-        Material material = Material.matchMaterial(plugin.guiConfig().getString(path + ".material", "GRAY_STAINED_GLASS_PANE"));
+    private ItemStack configItem(FileConfiguration gui, String path, int page, int totalPages) {
+        Material material = Material.matchMaterial(gui.getString(path + ".material", "GRAY_STAINED_GLASS_PANE"));
         if (material == null) material = Material.GRAY_STAINED_GLASS_PANE;
 
-        ItemStack item = new ItemStack(material, Math.max(1, plugin.guiConfig().getInt(path + ".amount", 1)));
+        ItemStack item = new ItemStack(material, Math.max(1, gui.getInt(path + ".amount", 1)));
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
-        meta.setDisplayName(Text.color(pagePlaceholders(plugin.guiConfig().getString(path + ".name", " "), page, totalPages)));
+        meta.setDisplayName(Text.color(pagePlaceholders(gui.getString(path + ".name", " "), page, totalPages)));
 
         List<String> lore = new ArrayList<>();
-        for (String line : plugin.guiConfig().getStringList(path + ".lore")) {
+        for (String line : gui.getStringList(path + ".lore")) {
             lore.add(Text.color(pagePlaceholders(line, page, totalPages)));
         }
         meta.setLore(lore);
 
-        int modelData = plugin.guiConfig().getInt(path + ".custom-model-data", 0);
+        int modelData = gui.getInt(path + ".custom-model-data", 0);
         if (modelData > 0) meta.setCustomModelData(modelData);
 
         item.setItemMeta(meta);
@@ -237,7 +250,7 @@ public class WarpGui {
     }
 
     private String pagePlaceholders(String input, int page, int totalPages) {
-        String featuredCost = ItemCosts.pretty(ItemCosts.readCosts((List<Map<?, ?>>)(List<?>) plugin.getConfig().getMapList("costs.featured-cost")));
+        String featuredCost = WarpCosts.pretty(plugin, WarpCosts.readFeaturedCost(plugin));
         return input
                 .replace("%page%", String.valueOf(page))
                 .replace("%page_display%", String.valueOf(page + 1))
@@ -245,5 +258,13 @@ public class WarpGui {
                 .replace("%next_page%", String.valueOf(page + 2))
                 .replace("%total_pages%", String.valueOf(totalPages))
                 .replace("%featured_cost%", featuredCost);
+    }
+
+    private boolean featuredEnabled() {
+        return plugin.getConfig().getBoolean("settings.featured-warps-enabled", true);
+    }
+
+    private FileConfiguration guiConfig(WarpGuiHolder.Type type) {
+        return type == WarpGuiHolder.Type.BROWSE ? plugin.mainGuiConfig() : plugin.manageGuiConfig();
     }
 }

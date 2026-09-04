@@ -1,6 +1,6 @@
 # PlayerWarps
 
-A simple Paper player warps plugin with item-only creation costs.
+A configurable Paper player warps plugin with item, Vault money, or combined creation costs.
 
 ## Supported Minecraft versions
 
@@ -31,9 +31,11 @@ PlayerWarps is built against the Paper 1.21.1 API for compatibility across the c
 - `/pwarp rename <old> <new>` rename your warp
 - `/pwarp seticon <name>` set the warp icon from the item in your hand
 - `/pwarp manage` manage your own warps
-- Item-only warp creation costs
+- Item, Vault money, or combined warp creation costs
+- Toggleable featured warps
+- Toggleable GUI description lore
 - Configurable GUI aliases in `config.yml`
-- Fully configurable GUI layout in `gui.yml`
+- Fully configurable GUI layouts in the `guis` folder
 
 ## Build
 
@@ -44,7 +46,7 @@ PlayerWarps is built against the Paper 1.21.1 API for compatibility across the c
 The jar will be in:
 
 ```text
-build/libs/PlayerWarps-1.0.5-2.jar
+build/libs/PlayerWarps-1.0.6-SNAPSHOT.jar
 ```
 
 ## Config notes
@@ -58,8 +60,35 @@ settings:
     - pwarps
 ```
 
-Customize the GUI in:
+Customize the GUIs in:
 
 ```text
-plugins/PlayerWarps/gui.yml
+plugins/PlayerWarps/guis/main_menu.yml
+plugins/PlayerWarps/guis/manage_menu.yml
+```
+
+Featured warps can be disabled with:
+
+```yml
+settings:
+  featured-warps-enabled: false
+```
+
+Warp descriptions can stay saved while hidden from GUI lore with:
+
+```yml
+settings:
+  show-descriptions-in-gui: false
+```
+
+Vault money costs can be enabled beside, or instead of, item costs:
+
+```yml
+costs:
+  create-warp-money:
+    enabled: true
+    amount: 100.0
+  featured-money:
+    enabled: true
+    amount: 250.0
 ```
