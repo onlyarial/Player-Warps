@@ -138,7 +138,7 @@ Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `
 | `/pwarp sponsor [nome] [ore]` | `sponsorizza`, `feature`, `evidenza` | Apre l'acquisto a doppia conferma in BlazeCoins (`[ore]` solo Staff) | Proprietario / Staff |
 | `/pwarp unsponsor <nome>` | `rimuovisponsor`, `unfeature` | Rimuove un warp dagli slot sponsorizzati | Staff |
 | `/pwarp sync` | `sincronizza` | Verifica i rank (online + offline LuckPerms) e sospende/riattiva i warp | Staff |
-| `/pwarp reload` | `ricarica` | Ricarica config, messaggi, GUI, hook, dati e task sync | Staff |
+| `/pwarp reload [scope]` | `ricarica` | Ricarica `all`, `config`, `messages`, `guis`, `hooks`, `data` o azzera `cooldowns` (chiude automaticamente le GUI aperte) | Staff |
 
 ---
 

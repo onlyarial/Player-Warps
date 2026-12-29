@@ -6,6 +6,7 @@ messages:
   player-only: "<#EF4444>Solo i giocatori possono usare questo comando."
   player-not-found: "<#EF4444>Il giocatore <#F1DFBB>%player% <#EF4444>non è online."
   reloaded: "<#4ADE80>Configurazione, messaggi, GUI, hook e dati ricaricati con successo!"
+  reloaded-scope: "<#4ADE80>Ricaricato con successo: <#F1DFBB>%scope%<#4ADE80>!"
 
   # Messaggi rank e store EBLCraft
   rank-required: "<#F1DFBB>La creazione dei Player Warps è riservata ai rank <#4FD1FF><b>Diamante</b> <#F1DFBB>e <#C084FC><b>Netherite</b><#F1DFBB>! <click:open_url:'%store_url%'><hover:show_text:'<#F5A347>Clicca per aprire lo store di EBLCraft'><#F5A347><u><b>[Apri Store]</b></u></hover></click>"
@@ -24,6 +25,7 @@ messages:
   usage-edit: "<#EF4444>Uso: <#F1DFBB>/pwarp edit <nome>"
   usage-sponsor: "<#EF4444>Uso: <#F1DFBB>/pwarp sponsor [nome]"
   usage-unsponsor: "<#EF4444>Uso: <#F1DFBB>/pwarp unsponsor <nome>"
+  usage-reload: "<#EF4444>Uso: <#F1DFBB>/pwarp reload [all|config|messages|guis|hooks|data|cooldowns]"
 
   # Creazione e gestione
   warp-created: "<#4ADE80>Hai creato il Player Warp <#F1DFBB>%warp%<#4ADE80>!"

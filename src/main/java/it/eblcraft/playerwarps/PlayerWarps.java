@@ -2,6 +2,7 @@ package it.eblcraft.playerwarps;
 
 import it.eblcraft.playerwarps.command.PWarpCommand;
 import it.eblcraft.playerwarps.gui.WarpGui;
+import it.eblcraft.playerwarps.gui.WarpGuiHolder;
 import it.eblcraft.playerwarps.hook.BlazeCommonsHook;
 import it.eblcraft.playerwarps.hook.EssentialsHook;
 import it.eblcraft.playerwarps.hook.LuckPermsHook;
@@ -15,9 +16,11 @@ import it.eblcraft.playerwarps.storage.FavoriteStorage;
 import it.eblcraft.playerwarps.storage.SponsoredStorage;
 import it.eblcraft.playerwarps.storage.WarpStorage;
 import it.eblcraft.playerwarps.update.UpdateChecker;
+import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -27,6 +30,16 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 public final class PlayerWarps extends JavaPlugin {
+    public enum ReloadScope {
+        ALL,
+        CONFIG,
+        MESSAGES,
+        GUIS,
+        HOOKS,
+        DATA,
+        COOLDOWNS
+    }
+
     private static final long AUTO_FLUSH_TICKS = 600L;      // 30 seconds
     private static final long SPONSOR_PURGE_TICKS = 1200L;  // 60 seconds
 
@@ -148,16 +161,76 @@ public final class PlayerWarps extends JavaPlugin {
     }
 
     public void reloadEverything() {
-        if (teleportListener != null) {
-            teleportListener.cancelAll();
+        reload(ReloadScope.ALL);
+    }
+
+    public void closeAllPluginGuis() {
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online.getOpenInventory().getTopInventory().getHolder() instanceof WarpGuiHolder) {
+                online.closeInventory();
+            }
         }
-        reloadConfig();
-        reloadYamlFiles();
-        setupHooks();
-        rankManager.reload();
-        storage.load();
-        favorites.load();
-        sponsored.load();
+    }
+
+    public void reload(ReloadScope scope) {
+        ReloadScope target = scope == null ? ReloadScope.ALL : scope;
+        switch (target) {
+            case CONFIG -> {
+                if (teleportListener != null) {
+                    teleportListener.cancelAll();
+                }
+                closeAllPluginGuis();
+                reloadConfig();
+                rankManager.reload();
+                setupHooks();
+                resyncSuspensionAndTasks();
+            }
+            case MESSAGES -> this.messagesConfig = loadWithDefaults("messages.yml");
+            case GUIS -> {
+                closeAllPluginGuis();
+                reloadGuiConfigs();
+            }
+            case HOOKS -> {
+                setupHooks();
+                if (suspensionService != null) {
+                    luckPermsHook.subscribeToRecalculate(this, suspensionService::handleLuckPermsRecalculate);
+                }
+            }
+            case DATA -> {
+                closeAllPluginGuis();
+                storage.load();
+                favorites.load();
+                sponsored.load();
+                if (suspensionService != null) {
+                    suspensionService.syncAllOwnersAsync(null);
+                }
+            }
+            case COOLDOWNS -> {
+                if (teleportListener != null) {
+                    teleportListener.clearCooldowns();
+                }
+                if (commandHandler != null) {
+                    commandHandler.clearCooldowns();
+                }
+            }
+            case ALL -> {
+                if (teleportListener != null) {
+                    teleportListener.cancelAll();
+                }
+                closeAllPluginGuis();
+                reloadConfig();
+                reloadYamlFiles();
+                setupHooks();
+                rankManager.reload();
+                storage.load();
+                favorites.load();
+                sponsored.load();
+                resyncSuspensionAndTasks();
+            }
+        }
+    }
+
+    private void resyncSuspensionAndTasks() {
         if (suspensionService != null) {
             luckPermsHook.subscribeToRecalculate(this, suspensionService::handleLuckPermsRecalculate);
             scheduleRankSyncTask();
@@ -195,6 +268,10 @@ public final class PlayerWarps extends JavaPlugin {
 
     private void reloadYamlFiles() {
         this.messagesConfig = loadWithDefaults("messages.yml");
+        reloadGuiConfigs();
+    }
+
+    private void reloadGuiConfigs() {
         this.mainGuiConfig = loadWithDefaults("guis/main_menu.yml");
         this.serverWarpsGuiConfig = loadWithDefaults("guis/server_warps_menu.yml");
         this.manageGuiConfig = loadWithDefaults("guis/manage_menu.yml");

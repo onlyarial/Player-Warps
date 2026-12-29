@@ -405,6 +405,12 @@ public class TeleportListener implements Listener {
         pending.clear();
     }
 
+    public void clearCooldowns() {
+        cooldowns.clear();
+        ownerTeleportCooldowns.clear();
+        visitCooldowns.clear();
+    }
+
     private void cancel(Player player, boolean notify) {
         PendingTeleport teleport = pending.remove(player.getUniqueId());
         if (teleport == null) return;

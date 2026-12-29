@@ -95,17 +95,73 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             case "unsponsor", "rimuovisponsor", "unfeature", "rimuovievidenza" -> unsponsor(sender, args);
             case "info" -> info(sender, args);
             case "sync", "sincronizza" -> sync(sender);
-            case "reload", "ricarica" -> {
-                if (!sender.hasPermission("playerwarps.admin")) {
-                    Text.send(sender, prefix, msg("no-permission"));
-                    return true;
-                }
-                plugin.reloadEverything();
-                Text.send(sender, prefix, msg("reloaded"));
-            }
+            case "reload", "ricarica" -> reload(sender, args);
             default -> warp(sender, WarpNames.join(args, 0));
         }
         return true;
+    }
+
+    public void clearCooldowns() {
+        createCooldowns.clear();
+        moveCooldowns.clear();
+    }
+
+    private void reload(CommandSender sender, String[] args) {
+        String prefix = msg("prefix");
+        if (!sender.hasPermission("playerwarps.admin")) {
+            Text.send(sender, prefix, msg("no-permission"));
+            return;
+        }
+        if (args.length < 2) {
+            plugin.reload(PlayerWarps.ReloadScope.ALL);
+            Text.send(sender, prefix, msg("reloaded"));
+            return;
+        }
+
+        String rawScope = args[1].toLowerCase(Locale.ROOT);
+        PlayerWarps.ReloadScope scope;
+        String scopeLabel;
+        switch (rawScope) {
+            case "all", "tutto" -> {
+                scope = PlayerWarps.ReloadScope.ALL;
+                scopeLabel = "tutto";
+            }
+            case "config", "configurazione" -> {
+                scope = PlayerWarps.ReloadScope.CONFIG;
+                scopeLabel = "config.yml, rank e hook";
+            }
+            case "messages", "messaggi", "msg" -> {
+                scope = PlayerWarps.ReloadScope.MESSAGES;
+                scopeLabel = "messages.yml";
+            }
+            case "guis", "gui", "menu" -> {
+                scope = PlayerWarps.ReloadScope.GUIS;
+                scopeLabel = "menu GUI";
+            }
+            case "hooks", "hook" -> {
+                scope = PlayerWarps.ReloadScope.HOOKS;
+                scopeLabel = "hook esterni";
+            }
+            case "data", "dati" -> {
+                scope = PlayerWarps.ReloadScope.DATA;
+                scopeLabel = "dati (warps/preferiti/sponsor)";
+            }
+            case "cooldowns", "cooldown", "cd" -> {
+                scope = PlayerWarps.ReloadScope.COOLDOWNS;
+                scopeLabel = "cooldown in memoria";
+            }
+            default -> {
+                Text.send(sender, prefix, msg("usage-reload"));
+                return;
+            }
+        }
+
+        plugin.reload(scope);
+        if (scope == PlayerWarps.ReloadScope.ALL) {
+            Text.send(sender, prefix, msg("reloaded"));
+        } else {
+            Text.send(sender, prefix, msg("reloaded-scope").replace("%scope%", scopeLabel));
+        }
     }
 
     private void sync(CommandSender sender) {
@@ -1083,6 +1139,9 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
                 List<String> players = new ArrayList<>();
                 for (Player p : Bukkit.getOnlinePlayers()) players.add(p.getName());
                 return filter(players, args[1]);
+            }
+            if (List.of("reload", "ricarica").contains(sub) && isAdmin) {
+                return filter(List.of("all", "config", "messages", "guis", "hooks", "data", "cooldowns"), args[1]);
             }
         }
 
