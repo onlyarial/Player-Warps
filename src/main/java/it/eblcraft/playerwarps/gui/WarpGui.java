@@ -29,17 +29,21 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 public class WarpGui {
     public static final String PDC_ACTION = "pwarp_action";
     public static final String PDC_WARP_NAME = "warp_name";
     public static final String PDC_SERVER_WARP_ID = "server_warp_id";
+
+    private record ResolvedSponsored(SponsoredEntry entry, PlayerWarp warp) {}
 
     private final PlayerWarps plugin;
     private final NamespacedKey actionKey;
@@ -69,14 +73,17 @@ public class WarpGui {
     }
 
     public void openServerWarps(Player player, int page) {
+        long now = System.currentTimeMillis();
         List<ServerWarp> warps = plugin.essentialsHook().getAccessibleWarps(player);
         FileConfiguration gui = plugin.serverWarpsGuiConfig();
         int size = normalizeSize(gui.getInt("server.size", 54));
 
-        boolean showSponsored = plugin.sponsoredEnabled();
+        boolean showSponsored = plugin.showSponsoredInServerMenu();
         List<Integer> sponsoredSlots = gui.getIntegerList("server.sponsored.slots");
         List<Integer> warpSlots = new ArrayList<>(gui.getIntegerList("server.warp-slots"));
-        if (!showSponsored) {
+        if (showSponsored && !sponsoredSlots.isEmpty()) {
+            warpSlots.removeAll(sponsoredSlots);
+        } else {
             for (int slot : sponsoredSlots) {
                 if (!warpSlots.contains(slot)) warpSlots.add(slot);
             }
@@ -122,7 +129,8 @@ public class WarpGui {
         }
 
         if (showSponsored && !sponsoredSlots.isEmpty()) {
-            renderSponsoredRow(inv, gui, player, sponsoredSlots, ctx);
+            List<ResolvedSponsored> resolved = resolveSponsoredForSlots(now, sponsoredSlots.size());
+            renderSponsoredRow(inv, gui, "server", player, sponsoredSlots, resolved, now, ctx);
         }
 
         placeTabs(inv, gui, "server.tabs", ctx, false, true);
@@ -137,27 +145,44 @@ public class WarpGui {
         player.openInventory(inv);
     }
 
-    private void renderSponsoredRow(Inventory inv, FileConfiguration gui, Player viewer, List<Integer> slots, Map<String, String> ctx) {
-        long now = System.currentTimeMillis();
-        ItemStack emptyItem = buildConfigItem(gui, "server.sponsored-empty", ctx, "sponsor_empty_slot", false);
+    private List<ResolvedSponsored> resolveSponsoredForSlots(long now, int maxSlots) {
+        if (maxSlots <= 0) return List.of();
+        List<ResolvedSponsored> resolved = new ArrayList<>();
+        for (SponsoredEntry entry : plugin.sponsored().getActiveEntries(now)) {
+            if (resolved.size() >= maxSlots) break;
+            Optional<PlayerWarp> warpOpt = plugin.storage().getWarp(entry.warpKey());
+            if (warpOpt.isEmpty()) continue;
+            resolved.add(new ResolvedSponsored(entry, warpOpt.get()));
+        }
+        return resolved;
+    }
+
+    private void renderSponsoredRow(
+            Inventory inv,
+            FileConfiguration gui,
+            String basePath,
+            Player viewer,
+            List<Integer> slots,
+            List<ResolvedSponsored> resolved,
+            long now,
+            Map<String, String> ctx
+    ) {
+        ItemStack emptyItem = buildConfigItem(gui, basePath + ".sponsored-empty", ctx, "sponsor_empty_slot", false);
         for (int slot : slots) {
             if (slot >= 0 && slot < inv.getSize()) {
                 inv.setItem(slot, emptyItem);
             }
         }
 
-        List<SponsoredEntry> active = plugin.sponsored().getActiveEntries(now);
-        String warpItemPath = gui.isConfigurationSection("server.sponsored-warp-item")
-                ? "server.sponsored-warp-item"
-                : "server.warp-item";
-        int idx = 0;
-        for (SponsoredEntry entry : active) {
-            if (idx >= slots.size()) break;
-            Optional<PlayerWarp> warpOpt = plugin.storage().getWarp(entry.warpKey());
-            if (warpOpt.isEmpty()) continue;
-            int slot = slots.get(idx++);
+        String sponsoredItemPath = basePath + ".sponsored-warp-item";
+        String warpItemPath = gui.isConfigurationSection(sponsoredItemPath)
+                ? sponsoredItemPath
+                : basePath + ".warp-item";
+        for (int i = 0; i < resolved.size() && i < slots.size(); i++) {
+            ResolvedSponsored entry = resolved.get(i);
+            int slot = slots.get(i);
             if (slot >= 0 && slot < inv.getSize()) {
-                inv.setItem(slot, buildPlayerWarpItem(gui, warpItemPath, warpOpt.get(), viewer, entry, now, false));
+                inv.setItem(slot, buildPlayerWarpItem(gui, warpItemPath, entry.warp(), viewer, entry.entry(), now, false));
             }
         }
     }
@@ -175,17 +200,40 @@ public class WarpGui {
         if (favoritesOnly) {
             warps.removeIf(w -> !favorites.contains(WarpNames.normalize(w.name())));
         }
-
-        sortWarps(warps, favorites, effectiveSort);
+        int totalMatchingWarps = warps.size();
 
         FileConfiguration gui = plugin.mainGuiConfig();
         int size = normalizeSize(gui.getInt("browse.size", 54));
+
+        boolean showSponsored = plugin.showSponsoredInPlayersMenu();
+        List<Integer> sponsoredSlots = gui.getIntegerList("browse.sponsored.slots");
         List<Integer> warpSlots = new ArrayList<>(gui.getIntegerList("browse.warp-slots"));
+        if (showSponsored && !sponsoredSlots.isEmpty()) {
+            warpSlots.removeAll(sponsoredSlots);
+        } else {
+            for (int slot : sponsoredSlots) {
+                if (!warpSlots.contains(slot)) warpSlots.add(slot);
+            }
+            warpSlots.sort(Integer::compareTo);
+        }
         if (warpSlots.isEmpty()) {
-            for (int i = 10; i < 44; i++) {
+            for (int i = (showSponsored ? 19 : 10); i < 44; i++) {
                 if (i % 9 != 0 && i % 9 != 8) warpSlots.add(i);
             }
         }
+
+        List<ResolvedSponsored> resolvedSponsored = (showSponsored && !sponsoredSlots.isEmpty())
+                ? resolveSponsoredForSlots(now, sponsoredSlots.size())
+                : List.of();
+        if (!favoritesOnly && !resolvedSponsored.isEmpty()) {
+            Set<String> sponsoredKeys = new HashSet<>();
+            for (ResolvedSponsored item : resolvedSponsored) {
+                sponsoredKeys.add(WarpNames.normalize(item.warp().name()));
+            }
+            warps.removeIf(w -> sponsoredKeys.contains(WarpNames.normalize(w.name())));
+        }
+
+        sortWarps(warps, favorites, effectiveSort);
 
         int perPage = Math.max(1, warpSlots.size());
         int totalPages = Math.max(1, (int) Math.ceil(warps.size() / (double) perPage));
@@ -200,16 +248,24 @@ public class WarpGui {
 
         RankProfile rank = plugin.rankManager().resolve(player);
         int owned = plugin.storage().countOwned(player.getUniqueId());
-        Map<String, String> ctx = baseContext(player, safePage, totalPages, rank, owned, warps.size(), effectiveSort, favoritesOnly);
+        Map<String, String> ctx = baseContext(player, safePage, totalPages, rank, owned, totalMatchingWarps, effectiveSort, favoritesOnly);
 
-        applyDecorativeItems(inv, gui, "browse.items", ctx, false, plugin.essentialsHook().isAvailable());
+        applyDecorativeItems(inv, gui, "browse.items", ctx, showSponsored, plugin.essentialsHook().isAvailable());
         fillEmptySlots(inv, gui, "browse.empty-slot", warpSlots, ctx);
 
-        if (warps.isEmpty()) {
-            String emptyPath = favoritesOnly ? "browse.empty-favorites" : "browse.empty-state";
-            int emptySlot = gui.getInt(emptyPath + ".slot", 22);
+        if (showSponsored && !sponsoredSlots.isEmpty()) {
+            renderSponsoredRow(inv, gui, "browse", player, sponsoredSlots, resolvedSponsored, now, ctx);
+        }
+
+        if (favoritesOnly && warps.isEmpty()) {
+            int emptySlot = gui.getInt("browse.empty-favorites.slot", 31);
             if (emptySlot >= 0 && emptySlot < size) {
-                inv.setItem(emptySlot, buildConfigItem(gui, emptyPath, ctx, null, false));
+                inv.setItem(emptySlot, buildConfigItem(gui, "browse.empty-favorites", ctx, null, false));
+            }
+        } else if (!favoritesOnly && totalMatchingWarps == 0) {
+            int emptySlot = gui.getInt("browse.empty-state.slot", 31);
+            if (emptySlot >= 0 && emptySlot < size) {
+                inv.setItem(emptySlot, buildConfigItem(gui, "browse.empty-state", ctx, null, false));
             }
         } else {
             int start = safePage * perPage;

@@ -25,8 +25,8 @@
 
 Questa è la fork ufficiale mantenuta da **EBLPlugins** basata su [`onlyarial/Player-Warps`](https://github.com/onlyarial/Player-Warps), completamente riprogettata per il network **EBLCraft**:
 
-- **Warp del Server come schermata iniziale** — `/pwarp` apre subito i **Warp del Server (EssentialsX)** filtrati in base ai permessi; l'header in alto permette di passare istantaneamente alla scheda secondaria **Player Warps** (28 slot, ordinati di default per **Più visitati**).
-- **Slot Sponsorizzati a tempo in BlazeCoins (`BlazeCommons3`)** — Nell'ultima riga della schermata iniziale (`37–43`, 7 slot di default espandibili a 14 da YAML) i giocatori possono sponsorizzare un proprio Player Warp per una durata configurabile (default `7 giorni` / `250 BlazeCoins`), con **doppia conferma di sicurezza** (pulsanti invertiti tra Passo 1 e Passo 2), transazioni asincrone, rimborso automatico in caso di race condition e interruttore rapido `sponsored.enabled: false`.
+- **Warp del Server come schermata iniziale** — `/pwarp` apre subito i **Warp del Server (EssentialsX)** filtrati in base ai permessi; l'header in alto permette di passare istantaneamente alla scheda secondaria **Player Warps** (ordinati di default per **Più visitati**).
+- **Slot Sponsorizzati a tempo in BlazeCoins (`BlazeCommons3`)** — Una fascia condivisa da **7 slot** (affiancata da pannelli arancioni) appare sia nell'ultima riga di **Warp del Server** (`37–43`, pannelli `36, 44`) sia nella prima riga di **Player Warps** (`10–16`, pannelli `9, 17`). I giocatori possono sponsorizzare un proprio Player Warp per una durata configurabile (default `7 giorni` / `250 BlazeCoins`), con **doppia conferma di sicurezza** (pulsanti invertiti tra Passo 1 e Passo 2), transazioni asincrone, rimborso automatico in caso di race condition e toggle rapidi (`sponsored.enabled`, `show-in-server-menu`, `show-in-players-menu`).
 - **Sistema Rank EBLCraft completamente configurabile** — Tutti possono visitare i warp permessi, usare preferiti e ordinare; la creazione e la gestione dei Player Warps sono riservate ai rank configurabili in `config.yml` (di default **Diamante** e **Netherite**, rilevati via **LuckPerms**, fallback **Vault** o permessi diretti).
 - **Supporto nativo Paper 26.3 &amp; Java 25** — API Adventure 5.2 / MiniMessage senza `ChatColor` deprecati, `PlayerProfile` asincroni per teste custom e Gradle 9.9.4.
 - **Sicurezza e Performance** — Verifica permessi sia in click GUI sia prima di `teleportAsync`, protezione anti-trappola (`SafeLocation`), sanitizzazione dei tag Adventure (`<click>`, `<hover>`, `<obf>`), protezione contro il consumo di item custom nei costi opzionali, salvataggi YAML asincroni con purge automatico delle sponsorizzazioni scadute ogni 60s.
@@ -35,10 +35,12 @@ Questa è la fork ufficiale mantenuta da **EBLPlugins** basata su [`onlyarial/Pl
 
 ## ⭐ Slot Sponsorizzati (BlazeCommons3 / BlazeCoins)
 
-Gli slot sponsorizzati offrono visibilità immediata nella schermata iniziale di `/pwarp` senza introdurre vantaggi Pay-to-Win:
+Gli slot sponsorizzati offrono visibilità immediata sia nella schermata iniziale di `/pwarp` sia in cima al menu **Player Warps**, senza introdurre vantaggi Pay-to-Win:
 
-- **Posizione e capienza**: riga finale (`37–43`, **7 slot**) del menu *Warp del Server*. Per espandere a **14 slot (2 righe)** basta spostare gli slot `28..34` da `warp-slots` a `sponsored.slots` in `guis/server_warps_menu.yml`.
-- **Disattivazione rapida**: imposta `sponsored.enabled: false` in `config.yml` (gli slot tornano automaticamente a disposizione dei Warp del Server portandoli a 28 per pagina!).
+- **Posizione e capienza**: fascia condivisa da **7 slot** con **pannelli arancioni laterali**:
+  - **Warp del Server** (`guis/server_warps_menu.yml`): ultima riga (`37–43`), pannelli arancioni a `36` e `44` (espandibile a 14 slot spostando `28..34` da `warp-slots` a `sponsored.slots`).
+  - **Player Warps** (`guis/main_menu.yml`): prima riga (`10–16`), pannelli arancioni a `9` e `17` (i warp già mostrati nella fascia sponsorizzata non vengono duplicati nelle righe `19–43`, tranne nel filtro *Solo Preferiti*).
+- **Disattivazione rapida**: imposta `sponsored.enabled: false` in `config.yml` (oppure `show-in-server-menu` / `show-in-players-menu` per singolo menu): gli slot e i pannelli laterali tornano automaticamente a disposizione dei warp normali (28 slot/pagina).
 - **Doppia conferma anti-errore**:
   1. **Passo 1/2** (`Sponsorizza — Passo 1/2`): riepilogo con importo, durata, saldo BlazeCoins attuale/finale; **Continua** a sinistra (`slot 11`), **Annulla** a destra (`slot 15`).
   2. **Passo 2/2** (`Conferma Acquisto (2/2)`): posizioni **invertite** (**Annulla** a sinistra `11`, **CONFERMA E PAGA** a destra `15`) con ritardo minimo di `500ms` per rendere impossibile l'acquisto per doppio-click accidentale.
@@ -47,6 +49,8 @@ Gli slot sponsorizzati offrono visibilità immediata nella schermata iniziale di
 ```yml
 sponsored:
   enabled: true
+  show-in-server-menu: true
+  show-in-players-menu: true
   cost-blazecoins: 250
   duration-hours: 168 # 7 giorni (0 = permanente)
   max-per-player: 1
@@ -159,8 +163,8 @@ Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `
 
 ### File in `plugins/PlayerWarps/`
 - `config.yml`, `messages.yml`
-- `guis/server_warps_menu.yml` (schermata iniziale + riga Sponsorizzati)
-- `guis/main_menu.yml` (menu secondario Player Warps, 28 slot)
+- `guis/server_warps_menu.yml` (schermata iniziale + riga Sponsorizzati in basso `37–43`, pannelli `36, 44`)
+- `guis/main_menu.yml` (menu secondario Player Warps + riga Sponsorizzati in alto `10–16`, pannelli `9, 17`)
 - `guis/manage_menu.yml` (gestione personale)
 - `guis/edit_menu.yml` (editor visuale)
 - `warps.yml`, `favorites.yml`, `sponsored.yml` (migrazione automatica da `featured.yml` se presente)

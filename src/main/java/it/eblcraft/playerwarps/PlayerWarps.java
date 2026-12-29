@@ -193,8 +193,22 @@ public final class PlayerWarps extends JavaPlugin {
         return getConfig().getBoolean("sponsored.enabled", true);
     }
 
+    public boolean showSponsoredInServerMenu() {
+        return sponsoredEnabled() && getConfig().getBoolean("sponsored.show-in-server-menu", true);
+    }
+
+    public boolean showSponsoredInPlayersMenu() {
+        return sponsoredEnabled() && getConfig().getBoolean("sponsored.show-in-players-menu", true);
+    }
+
     public int sponsoredSlotCount() {
-        int count = serverWarpsGuiConfig.getIntegerList("server.sponsored.slots").size();
+        int serverCount = showSponsoredInServerMenu()
+                ? serverWarpsGuiConfig.getIntegerList("server.sponsored.slots").size()
+                : 0;
+        int browseCount = showSponsoredInPlayersMenu()
+                ? mainGuiConfig.getIntegerList("browse.sponsored.slots").size()
+                : 0;
+        int count = Math.max(serverCount, browseCount);
         return count > 0 ? count : 7;
     }
 

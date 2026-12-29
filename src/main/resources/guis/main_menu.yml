@@ -1,6 +1,9 @@
 # ==============================================================================
-#  Menu Secondario — Player Warps (54 slot, ordinati per Più visitati)
+#  Menu Secondario — Player Warps + Slot Sponsorizzati (54 slot)
 #  Raggiungibile dalla scheda "Player Warps" in alto o con /pwarp players.
+#  La prima riga centrale (10-16, pannelli arancioni 9 e 17) ospita i 7 slot
+#  Sponsorizzati in BlazeCoins; le righe 2-4 (19-43, 21 slot) mostrano gli altri
+#  Player Warps ordinati per Più visitati (tornano 28 se sponsor disattivato).
 # ==============================================================================
 
 placeholders:
@@ -16,15 +19,8 @@ browse:
   title: "<gradient:#4FD1FF:#F5A347><b>✦ Player Warps</b></gradient>"
   size: 54
 
-  # Tutti i 28 slot centrali disponibili per i Player Warps.
+  # Slot riservati ai Player Warps (21 slot; diventano 28 se sponsored disattivato in questo menu).
   warp-slots:
-    - 10
-    - 11
-    - 12
-    - 13
-    - 14
-    - 15
-    - 16
     - 19
     - 20
     - 21
@@ -47,6 +43,17 @@ browse:
     - 42
     - 43
 
+  # Prima riga centrale: 7 slot Sponsorizzati condivisi con il menu Warp del Server.
+  sponsored:
+    slots:
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+
   warp-item:
     name: "%favorite_star%<#EDF4F8><b>%warp%</b>%owner_tag%"
     featured-glow: true
@@ -63,12 +70,41 @@ browse:
       - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Preferiti"
       - "%edit_hint%"
 
+  sponsored-warp-item:
+    name: "%favorite_star%<#F5A347><b>%warp%</b>%owner_tag%"
+    featured-glow: true
+    lore:
+      - "%featured_badge%"
+      - "%description%"
+      - ""
+      - "<#B8C8D4>▸ ᴘʀᴏᴘʀɪᴇᴛᴀʀɪᴏ: %rank_badge%<#EDF4F8>%owner%"
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ: <#F1DFBB>%visits%"
+      - "<#B8C8D4>▸ ᴘʀᴇꜰᴇʀɪᴛᴏ: %favorite_status%"
+      - ""
+      - "<#4FD1FF>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Teletrasportati"
+      - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Preferiti"
+      - "%edit_hint%"
+
+  sponsored-empty:
+    material: ORANGE_STAINED_GLASS_PANE
+    name: "<gradient:#F5A347:#F1DFBB><b>✦ Slot Sponsorizzato Libero</b></gradient>"
+    lore:
+      - "<#B8C8D4>Metti in vetrina il tuo Player Warp"
+      - "<#B8C8D4>davanti a tutto il server!"
+      - ""
+      - "<#B8C8D4>▸ ᴄᴏꜱᴛᴏ: <#F5A347><b>%sponsor_cost% BlazeCoins</b>"
+      - "<#B8C8D4>▸ ᴅᴜʀᴀᴛᴀ: <#EDF4F8>%sponsor_duration%"
+      - "<#B8C8D4>▸ ɪʟ ᴛᴜᴏ ꜱᴀʟᴅᴏ: <#F1DFBB>%blazecoins%"
+      - ""
+      - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Acquista (doppia conferma)"
+
   empty-slot:
     material: GRAY_STAINED_GLASS_PANE
     name: " "
 
   empty-state:
-    slot: 22
+    slot: 31
     material: MAP
     name: "<#F1DFBB><b>Nessun Player Warp trovato</b>"
     lore:
@@ -79,7 +115,7 @@ browse:
       - "<#52606D>Usa /pwarp set <nome>"
 
   empty-favorites:
-    slot: 22
+    slot: 31
     material: NETHER_STAR
     name: "<#F5A347><b>Nessun preferito</b>"
     lore:
@@ -193,6 +229,15 @@ browse:
         - 44
         - 51
         - 53
+    sponsored-panels:
+      material: ORANGE_STAINED_GLASS_PANE
+      name: "<#F5A347><b>✦ Fascia Sponsorizzati</b>"
+      lore:
+        - "<#B8C8D4>Questa riga ospita i Player Warps"
+        - "<#B8C8D4>sponsorizzati in BlazeCoins!"
+      slots:
+        - 9
+        - 17
     server-tab-filler:
       material: LIGHT_BLUE_STAINED_GLASS_PANE
       name: " "

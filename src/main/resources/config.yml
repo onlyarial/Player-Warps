@@ -5,8 +5,8 @@
 
 settings:
   # Menu aperto di default con /pwarp:
-  #   "server"  -> Warp del Server (EssentialsX) + riga Sponsorizzati (se attiva)
-  #   "players" -> Player Warps (ordinati di default per Più visitati)
+  #   "server"  -> Warp del Server (EssentialsX) + riga Sponsorizzati in basso (se attiva)
+  #   "players" -> Player Warps + riga Sponsorizzati in alto (ordinati per Più visitati)
   default-menu: "server"
 
   # Lunghezza massima visibile (senza codici colore) del nome di un warp.
@@ -40,12 +40,16 @@ settings:
 
 # ==============================================================================
 #  Slot Sponsorizzati a Tempo (BlazeCommons3 / BlazeCoins)
-#  Mostrati nell'ultima riga della schermata Warp del Server (7 slot di default,
-#  espandibili a 14 in guis/server_warps_menu.yml).
-#  Per disattivare facilmente tutta la funzione: imposta enabled: false.
+#  La fascia condivisa da 7 slot appare:
+#   - nell'ultima riga di Warp del Server (37–43, pannelli arancioni 36 e 44)
+#   - nella prima riga di Player Warps (10–16, pannelli arancioni 9 e 17)
+#  Per disattivare facilmente tutta la funzione: imposta enabled: false
+#  (ripristina automaticamente tutti i 28 slot warp per pagina in entrambi i menu).
 # ==============================================================================
 sponsored:
   enabled: true
+  show-in-server-menu: true
+  show-in-players-menu: true
   cost-blazecoins: 250
   duration-hours: 168 # 7 giorni (0 = permanente)
   max-per-player: 1

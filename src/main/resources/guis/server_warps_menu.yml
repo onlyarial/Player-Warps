@@ -188,6 +188,8 @@ server:
         - 26
         - 27
         - 35
+        - 36
+        - 44
         - 46
         - 47
         - 48
@@ -198,8 +200,8 @@ server:
       material: ORANGE_STAINED_GLASS_PANE
       name: "<#F5A347><b>✦ Fascia Sponsorizzati</b>"
       lore:
-        - "<#B8C8D4>I 7 slot a destra mostrano i"
-        - "<#B8C8D4>Player Warps sponsorizzati!"
+        - "<#B8C8D4>Questa riga ospita i Player Warps"
+        - "<#B8C8D4>sponsorizzati in BlazeCoins!"
       slots:
         - 36
         - 44
