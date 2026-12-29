@@ -1,0 +1,158 @@
+# ==============================================================================
+#  Menu Modifica Warp — Editor visivo (36 slot)
+#  Ispirato a "Edit: <warp>" di Ultimate Warps con conferma di eliminazione.
+# ==============================================================================
+
+placeholders:
+  favorite-star: "<#F5A347>★ "
+  no-description: ""
+  featured-badge: "<#C084FC>✦ ɪɴ ᴇᴠɪᴅᴇɴᴢᴀ"
+  suspended-badge: "<#EF4444>✖ ꜱᴏꜱᴘᴇꜱᴏ <#52606D>• <#B8C8D4>Rank scaduto"
+
+edit:
+  title: "<#10171E>Modifica: <reset>%warp%"
+  size: 36
+  preview-slot: 4
+
+  preview-item:
+    name: "<#F5A347><b>%warp%</b>"
+    featured-glow: true
+    lore:
+      - "%suspended_badge%"
+      - "%featured_badge%"
+      - "%description%"
+      - ""
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴄᴏᴏʀᴅɪɴᴀᴛᴇ: <#EDF4F8>%x%, %y%, %z%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ: <#F1DFBB>%visits%"
+
+  actions:
+    move:
+      slot: 11
+      material: ENDER_PEARL
+      name: "<#4FD1FF><b>⌖ Aggiorna Posizione</b>"
+      lore:
+        - "<#B8C8D4>Sposta questo warp nella"
+        - "<#B8C8D4>tua posizione attuale."
+        - ""
+        - "<#B8C8D4>▸ ᴀᴛᴛᴜᴀʟᴇ: <#EDF4F8>%world% (%x%, %y%, %z%)"
+        - ""
+        - "<#4FD1FF>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Sposta qui"
+
+    icon:
+      slot: 13
+      material: ITEM_FRAME
+      name: "<#F5A347><b>◈ Imposta Icona</b>"
+      lore:
+        - "<#B8C8D4>Usa l'oggetto che tieni"
+        - "<#B8C8D4>nella mano principale come icona."
+        - "<#52606D>Supporta anche le teste custom!"
+        - ""
+        - "<#F5A347>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Applica dalla mano"
+
+    rename:
+      slot: 15
+      material: NAME_TAG
+      name: "<#F1DFBB><b>✎ Rinomina Warp</b>"
+      lore:
+        - "<#B8C8D4>Cambia il nome e i colori"
+        - "<#B8C8D4>consentiti dal tuo rank."
+        - ""
+        - "<#F1DFBB>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Invia comando in chat"
+
+    description:
+      slot: 20
+      material: WRITABLE_BOOK
+      name: "<#4FD1FF><b>☰ Descrizione</b>"
+      empty-line: "<#52606D>  Nessuna descrizione impostata"
+      lore:
+        - "<#B8C8D4>▸ ʀɪɢʜᴇ ᴀᴛᴛᴜᴀʟɪ (<#EDF4F8>%desc_count%<#B8C8D4>):"
+        - "<#EDF4F8>  %current_description%"
+        - ""
+        - "<#4FD1FF>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Modifica via chat"
+
+    sponsor:
+      slot: 22
+      material: NETHER_STAR
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ Sponsorizza Warp</b></gradient>"
+      lore:
+        - "<#B8C8D4>▸ ꜱᴛᴀᴛᴏ: %sponsor_status%"
+        - "<#B8C8D4>▸ ᴄᴏꜱᴛᴏ: <#F5A347><b>%sponsor_cost% BlazeCoins</b>"
+        - "<#B8C8D4>▸ ᴅᴜʀᴀᴛᴀ: <#EDF4F8>%sponsor_duration%"
+        - "<#B8C8D4>▸ ꜱᴀʟᴅᴏ: <#F1DFBB>%blazecoins%"
+        - ""
+        - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Acquista o estendi (doppia conferma)"
+
+    sponsor-locked:
+      slot: 22
+      material: GRAY_DYE
+      name: "<#B8C8D4><b>✦ Sponsorizza (Bloccato)</b>"
+      lore:
+        - "<#B8C8D4>Il tuo rank attuale non può"
+        - "<#B8C8D4>sponsorizzare un Player Warp."
+        - ""
+        - "<#F5A347>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Scopri su store.eblcraft.it"
+
+    teleport:
+      slot: 24
+      material: ENDER_EYE
+      name: "<#4ADE80><b>➜ Teletrasportati</b>"
+      lore:
+        - "<#B8C8D4>Raggiungi subito questo warp."
+        - ""
+        - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Teletrasporto"
+
+    back:
+      slot: 27
+      material: ARROW
+      name: "<#F1DFBB><b>← Indietro</b>"
+      lore:
+        - "<#B8C8D4>Torna a I Miei Player Warps."
+
+    delete:
+      slot: 35
+      material: RED_CONCRETE
+      name: "<#EF4444><b>✖ Elimina Warp</b>"
+      lore:
+        - "<#B8C8D4>Rimuove definitivamente il warp"
+        - "<#B8C8D4>dopo una schermata di conferma."
+        - ""
+        - "<#EF4444>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Elimina"
+
+  items:
+    accent-border:
+      material: ORANGE_STAINED_GLASS_PANE
+      name: " "
+      slots:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 5
+        - 6
+        - 7
+        - 8
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+        - 33
+        - 34
+    side-filler:
+      material: GRAY_STAINED_GLASS_PANE
+      name: " "
+      slots:
+        - 9
+        - 10
+        - 12
+        - 14
+        - 16
+        - 17
+        - 18
+        - 19
+        - 21
+        - 22
+        - 23
+        - 25
+        - 26

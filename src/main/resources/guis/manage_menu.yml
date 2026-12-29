@@ -1,19 +1,15 @@
-# PlayerWarps manage GUI customization.
-# Slots start at 0.
-# 54-slot layout:
-# 0  1  2  3  4  5  6  7  8
-# 9  10 11 12 13 14 15 16 17
-# 18 19 20 21 22 23 24 25 26
-# 27 28 29 30 31 32 33 34 35
-# 36 37 38 39 40 41 42 43 44
-# 45 46 47 48 49 50 51 52 53
+# ==============================================================================
+#  Menu Gestione — I Miei Player Warps (54 slot)
+#  Click sinistro: teletrasporto | Click destro / Shift: apri menu di modifica
+# ==============================================================================
 
 placeholders:
-  favorite-star: "&e★ "
+  favorite-star: "<#F5A347>★ "
+  suspended-badge: "<#EF4444>✖ ꜱᴏꜱᴘᴇꜱᴏ <#52606D>• <#B8C8D4>Rank scaduto"
   no-description: ""
 
 manage:
-  title: "&8Your PlayerWarps"
+  title: "<gradient:#F5A347:#F1DFBB><b>✦ I Miei Player Warps</b></gradient>"
   size: 54
 
   warp-slots:
@@ -47,44 +43,85 @@ manage:
     - 43
 
   warp-item:
-    name: "&a&l%warp%"
+    name: "<#F5A347><b>%warp%</b>"
+    featured-glow: true
     lore:
       - "%description%"
-      - "&aVisits: &f%visits%"
-      - "&aWorld: &f%world%"
       - ""
-      - "&7(Left-Click to teleport)"
-      - "&7(Right-Click to delete)"
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴄᴏᴏʀᴅɪɴᴀᴛᴇ: <#EDF4F8>%x%, %y%, %z%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ: <#F1DFBB>%visits%"
+      - ""
+      - "<#4FD1FF>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Teletrasportati"
+      - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Modifica warp"
+
+  suspended-warp-item:
+    name: "<#94A3B8><b>%warp%</b> <#EF4444>(ꜱᴏꜱᴘᴇꜱᴏ)"
+    featured-glow: false
+    lore:
+      - "%suspended_badge%"
+      - "%description%"
+      - ""
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ ꜱᴀʟᴠᴀᴛᴇ: <#F1DFBB>%visits%"
+      - ""
+      - "<#B8C8D4>Resta salvato e nascosto al pubblico."
+      - "<#B8C8D4>Si riattiverà automaticamente rinnovando"
+      - "<#B8C8D4>il rank su <#F5A347>store.eblcraft.it<#B8C8D4>!"
+      - ""
+      - "<#EF4444>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Non utilizzabile"
+      - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Dettagli / Elimina"
+
+  empty-slot:
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+
+  empty-state:
+    slot: 22
+    material: ENDER_PEARL
+    name: "<#F1DFBB><b>Non hai ancora creato warp</b>"
+    lore:
+      - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+      - "<#B8C8D4>▸ ꜱʟᴏᴛ ᴅɪꜱᴘᴏɴɪʙɪʟɪ: <#EDF4F8>%max_warps%"
+      - ""
+      - "<#F5A347>▸ <#B8C8D4>Usa <#F1DFBB>/pwarp set <nome>"
+      - "<#B8C8D4>per creare il tuo primo warp!"
 
   navigation:
-    close:
+    back:
       slot: 45
-      material: BARRIER
-      name: "&c&lClose"
+      material: ARROW
+      name: "<#F1DFBB><b>← Torna al menu</b>"
       lore:
-        - "&7Close this menu."
+        - "<#B8C8D4>Torna alla lista dei Player Warps."
     previous:
       slot: 48
-      material: RED_DYE
-      name: "&ePrevious Page"
+      material: ARROW
+      name: "<#F1DFBB><b>← Precedente</b>"
       lore:
-        - "&7Go to page &f%previous_page%&7."
+        - "<#B8C8D4>Vai a pagina <#EDF4F8>%previous_page%<#B8C8D4>."
     page:
       slot: 49
-      material: PAPER
-      name: "&ePage %page_display%"
+      material: BOOK
+      name: "<#F5A347><b>Pagina %page_display%<#52606D>/<#F1DFBB>%total_pages%</b>"
       lore:
-        - "&7Page &f%page_display% &7of &f%total_pages%&7."
+        - "<#B8C8D4>▸ ᴡᴀʀᴘ ᴄʀᴇᴀᴛɪ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
     next:
       slot: 50
-      material: GREEN_DYE
-      name: "&eNext Page"
+      material: ARROW
+      name: "<#F1DFBB><b>Successiva →</b>"
       lore:
-        - "&7Go to page &f%next_page%&7."
+        - "<#B8C8D4>Vai a pagina <#EDF4F8>%next_page%<#B8C8D4>."
+    close:
+      slot: 53
+      material: BARRIER
+      name: "<#EF4444><b>✖ Chiudi</b>"
+      lore:
+        - "<#B8C8D4>Chiudi questo menu."
 
   items:
-    border:
-      material: BLACK_STAINED_GLASS_PANE
+    accent-border:
+      material: ORANGE_STAINED_GLASS_PANE
       name: " "
       slots:
         - 0
@@ -105,14 +142,19 @@ manage:
         - 44
         - 46
         - 47
+        - 48
+        - 50
         - 51
         - 52
-        - 53
-    header-icon:
-      material: SUNFLOWER
-      name: "&aYour Player Warps"
+    header-info:
+      material: NETHER_STAR
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ Gestione Warp</b></gradient>"
       lore:
-        - "&7Left-click a warp to teleport."
-        - "&7Right-click a warp to delete it."
+        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+        - "<#B8C8D4>▸ ᴀᴛᴛɪᴠɪ: <#4ADE80>%active_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - "<#B8C8D4>▸ ꜱᴏꜱᴘᴇꜱɪ: <#EF4444>%suspended_warps%"
+        - ""
+        - "<#B8C8D4>Tasto destro su un warp"
+        - "<#B8C8D4>per aprire l'editor completo."
       slots:
         - 4

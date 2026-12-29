@@ -1,0 +1,61 @@
+name: Flusso DEV
+
+on:
+  push:
+    branches:
+      - DEV
+      - 'feat/**'
+      - 'fix/**'
+      - 'chore/**'
+  pull_request_target:
+    branches:
+      - DEV
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build & Test (Java 25)
+    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.id == github.event.repository.id) && fromJSON('["self-hosted","linux","x64","eblcraft-ci"]') || fromJSON('["ubuntu-latest"]') }}
+    steps:
+      - name: Controllo sorgente fidata
+        id: trust
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.pull_request.head.repo.id }}" = "${{ github.repository_id }}" ]; then
+            echo "trusted=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "trusted=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.trust.outputs.trusted == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+
+      - name: Configura JDK 25
+        if: steps.trust.outputs.trusted == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Pulizia preventiva
+        if: steps.trust.outputs.trusted == 'true'
+        run: rm -rf dist .ebl-ci-transfer build/libs
+
+      - name: Build e Test Gradle
+        if: steps.trust.outputs.trusted == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew clean test build --no-daemon
+
+      - name: Pulizia finale workspace
+        if: always() && steps.trust.outputs.trusted == 'true'
+        run: rm -rf dist .ebl-ci-transfer

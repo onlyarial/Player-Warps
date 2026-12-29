@@ -1,0 +1,86 @@
+name: Release PlayerWarps
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - '.github/DEVELOPMENT.md'
+      - '.github/workflows/dev.yml'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: [self-hosted, linux, x64, eblcraft-ci]
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Configura JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Pulizia preventiva directory temporanee
+        run: rm -rf dist .ebl-ci-transfer build/libs
+
+      - name: Build & Test
+        run: |
+          chmod +x gradlew
+          ./gradlew clean test build --no-daemon
+
+      - name: Prepara pacchetto di rilascio e checksum
+        id: pkg
+        run: |
+          VERSION="$(grep -E "^version\s*=" build.gradle | head -n1 | sed -E "s/.*['\"]([^'\"]+)['\"].*/\1/")"
+          if [ -z "$VERSION" ]; then
+            echo "Impossibile leggere la versione da build.gradle" >&2
+            exit 1
+          fi
+          case "$VERSION" in
+            *-SNAPSHOT|*-alpha*|*-beta*|*-rc*)
+              echo "La versione $VERSION non è una release numerica stabile." >&2
+              exit 1
+              ;;
+          esac
+          mkdir -p dist
+          JAR_PATH="build/libs/PlayerWarps-${VERSION}.jar"
+          if [ ! -f "$JAR_PATH" ]; then
+            echo "JAR atteso non trovato: $JAR_PATH" >&2
+            exit 1
+          fi
+          cp "$JAR_PATH" "dist/PlayerWarps.jar"
+          (cd dist && sha256sum PlayerWarps.jar > SHA256SUMS.txt)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Pubblica GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          VERSION="${{ steps.pkg.outputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG già esistente: aggiorno gli asset."
+            gh release upload "$TAG" dist/PlayerWarps.jar dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" dist/PlayerWarps.jar dist/SHA256SUMS.txt \
+              --title "PlayerWarps v${VERSION}" \
+              --generate-notes
+          fi
+
+      - name: Pulizia finale workspace
+        if: always()
+        run: rm -rf dist .ebl-ci-transfer

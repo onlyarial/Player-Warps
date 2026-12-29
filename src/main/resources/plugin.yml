@@ -1,33 +1,87 @@
 name: PlayerWarps
-version: ${version}
-main: com.oncearial.playerwarps.PlayerWarps
-api-version: '1.21'
-author: OnceArial
-description: Player warps for Paper 1.21.1 through 26.2
-website: https://github.com/onlyarial/Player-Warps
+version: '${version}'
+main: it.eblcraft.playerwarps.PlayerWarps
+api-version: '26.3'
+authors: [EBLPlugins, OnceArial]
+description: Sistema Warp del Server (EssentialsX), Player Warps e Slot Sponsorizzati in BlazeCoins per EBLCraft (Paper 26.3).
+website: https://github.com/EBLPlugins/Player-Warps
 folia-supported: false
-softdepend: [Vault]
+softdepend: [Vault, LuckPerms, Essentials, BlazeCommons3]
+
 commands:
   pwarp:
-    description: Player warps main command
-    usage: /pwarp
-    aliases: [pw, playerwarp, playerwarps]
+    description: Comando principale per Warp del Server, Player Warps e Slot Sponsorizzati.
+    usage: /pwarp [help|server|players|set|manage|sponsor|<nome>]
+    aliases: [pw, playerwarp, playerwarps, pwarps]
+
 permissions:
   playerwarps.use:
-    default: true
-  playerwarps.set:
-    default: true
-  playerwarps.delete:
+    description: Permette di teletrasportarsi ai Player Warps pubblici.
     default: true
   playerwarps.gui:
+    description: Permette di aprire il menu dei warp.
     default: true
   playerwarps.favorite:
+    description: Permette di aggiungere o rimuovere warp dai preferiti.
     default: true
+  playerwarps.serverwarps:
+    description: Permette di aprire la schermata Warp del Server (EssentialsX).
+    default: true
+  playerwarps.sponsor:
+    description: Permette di sponsorizzare un proprio Player Warp con BlazeCoins.
+    default: true
+  playerwarps.delete:
+    description: Permette di eliminare i propri Player Warps (anche se il rank è scaduto).
+    default: true
+
+  playerwarps.set:
+    description: Fallback per creare Player Warps senza un gruppo rank configurato.
+    default: false
+  playerwarps.manage:
+    description: Permette di aprire il menu di gestione anche senza rank attivo.
+    default: false
+  playerwarps.rename:
+    description: Permette di rinominare i propri Player Warps senza rank.
+    default: false
+  playerwarps.seticon:
+    description: Permette di impostare l'icona del proprio warp.
+    default: false
   playerwarps.description:
-    default: true
+    description: Permette di modificare la descrizione del proprio warp.
+    default: false
+  playerwarps.color:
+    description: Permette di usare codici colore classici nei nomi e nelle descrizioni.
+    default: false
+  playerwarps.hex:
+    description: Permette di usare colori esadecimali e gradienti MiniMessage.
+    default: false
   playerwarps.feature:
-    default: true
+    description: Permette di sponsorizzare se sponsored.require-rank-perk è attivo.
+    default: false
   playerwarps.setfeatured:
-    default: true
+    description: Alias legacy per playerwarps.feature.
+    default: false
+
+  playerwarps.rank.diamante:
+    description: Assegna i privilegi del rank Diamante per i Player Warps.
+    default: false
+  playerwarps.rank.netherite:
+    description: Assegna i privilegi del rank Netherite per i Player Warps.
+    default: false
+
+  playerwarps.limit.unlimited:
+    description: Rimuove il limite massimo di Player Warps creabili.
+    default: false
+  playerwarps.bypass.delay:
+    description: Annulla il tempo di attesa prima del teletrasporto.
+    default: false
+  playerwarps.bypass.cooldown:
+    description: Annulla il cooldown tra un teletrasporto e l'altro.
+    default: false
+  playerwarps.bypass.cost:
+    description: Bypassa eventuali costi opzionali di creazione.
+    default: false
+
   playerwarps.admin:
+    description: Accesso completo di amministrazione a tutti i Player Warps e slot sponsorizzati.
     default: op

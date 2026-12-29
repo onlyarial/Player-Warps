@@ -1,0 +1,218 @@
+# ==============================================================================
+#  Schermata Principale — Warp del Server + Slot Sponsorizzati (54 slot)
+#  Mostra subito i warp ufficiali di EssentialsX (solo quelli permessi).
+#  L'ultima riga centrale (37-43) ospita 7 slot Sponsorizzati acquistabili
+#  in BlazeCoins (espandibili a 14 aggiungendo 28-34 a sponsored.slots).
+# ==============================================================================
+
+placeholders:
+  favorite-star: "<#F5A347>★ "
+  owner-tag: " <#B8C8D4>(ᴛᴜᴏ)"
+  featured-badge: "<#F5A347>✦ ꜱᴘᴏɴꜱᴏʀɪᴢᴢᴀᴛᴏ <#52606D>• <#F1DFBB>%remaining%"
+  favorite-yes: "<#F5A347>★ Sì"
+  favorite-no: "<#B8C8D4>☆ No"
+  edit-hint: "<#F5A347>▸ ꜱʜɪꜰᴛ + ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Modifica"
+  no-description: ""
+
+server:
+  title: "<gradient:#C084FC:#F5A347><b>✦ Warp del Server</b></gradient>"
+  size: 54
+
+  # Slot riservati ai Warp del Server (21 slot; diventano 28 se sponsored.enabled: false).
+  warp-slots:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 28
+    - 29
+    - 30
+    - 31
+    - 32
+    - 33
+    - 34
+
+  # Slot Sponsorizzati (1 riga = 7 slot). Per usare 2 righe (14 slot), sposta 28..34 qui.
+  sponsored:
+    slots:
+      - 37
+      - 38
+      - 39
+      - 40
+      - 41
+      - 42
+      - 43
+
+  warp-item:
+    name: "<gradient:#C084FC:#F1DFBB><b>%warp%</b></gradient>"
+    lore:
+      - "%description%"
+      - ""
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴛɪᴘᴏ: <#C084FC>Warp Ufficiale"
+      - ""
+      - "<#C084FC>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Teletrasportati"
+
+  sponsored-warp-item:
+    name: "%favorite_star%<#F5A347><b>%warp%</b>%owner_tag%"
+    featured-glow: true
+    lore:
+      - "%featured_badge%"
+      - "%description%"
+      - ""
+      - "<#B8C8D4>▸ ᴘʀᴏᴘʀɪᴇᴛᴀʀɪᴏ: %rank_badge%<#EDF4F8>%owner%"
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ: <#F1DFBB>%visits%"
+      - "<#B8C8D4>▸ ᴘʀᴇꜰᴇʀɪᴛᴏ: %favorite_status%"
+      - ""
+      - "<#4FD1FF>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Teletrasportati"
+      - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Preferiti"
+      - "%edit_hint%"
+
+  sponsored-empty:
+    material: ORANGE_STAINED_GLASS_PANE
+    name: "<gradient:#F5A347:#F1DFBB><b>✦ Slot Sponsorizzato Libero</b></gradient>"
+    lore:
+      - "<#B8C8D4>Metti in vetrina il tuo Player Warp"
+      - "<#B8C8D4>davanti a tutto il server!"
+      - ""
+      - "<#B8C8D4>▸ ᴄᴏꜱᴛᴏ: <#F5A347><b>%sponsor_cost% BlazeCoins</b>"
+      - "<#B8C8D4>▸ ᴅᴜʀᴀᴛᴀ: <#EDF4F8>%sponsor_duration%"
+      - "<#B8C8D4>▸ ɪʟ ᴛᴜᴏ ꜱᴀʟᴅᴏ: <#F1DFBB>%blazecoins%"
+      - ""
+      - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Acquista (doppia conferma)"
+
+  empty-slot:
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+
+  empty-state:
+    slot: 22
+    material: BARRIER
+    name: "<#F1DFBB><b>Nessun Warp del Server disponibile</b>"
+    lore:
+      - "<#B8C8D4>Non hai il permesso di accedere"
+      - "<#B8C8D4>ad alcun warp ufficiale al momento."
+
+  tabs:
+    server:
+      slot: 3
+      material: COMPASS
+      name: "<#C084FC><b>✦ Warp del Server</b>"
+      lore:
+        - "<#B8C8D4>Destinazioni ufficiali di"
+        - "<#B8C8D4>EBLCraft accessibili a te."
+        - ""
+        - "<#4ADE80>✔ ꜱᴄʜᴇᴅᴀ ᴀᴛᴛɪᴠᴀ"
+    players:
+      slot: 5
+      material: ENDER_PEARL
+      name: "<#4FD1FF><b>✦ Player Warps</b>"
+      lore:
+        - "<#B8C8D4>Esplora i warp creati dai"
+        - "<#B8C8D4>giocatori (ordinati per visite)."
+        - ""
+        - "<#4FD1FF>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Apri menu secondario"
+
+  controls:
+    manage:
+      slot: 52
+      material: EMERALD
+      name: "<#4ADE80><b>✦ I Miei Warp</b>"
+      lore:
+        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+        - "<#B8C8D4>▸ ꜱʟᴏᴛ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - ""
+        - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Gestisci i tuoi warp"
+    unlock:
+      slot: 52
+      material: GOLD_INGOT
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ Sblocca i Player Warps</b></gradient>"
+      lore:
+        - "<#B8C8D4>La creazione è riservata ai rank"
+        - "<#4FD1FF><b>Diamante</b> <#B8C8D4>e <#C084FC><b>Netherite</b><#B8C8D4>!"
+        - ""
+        - "<#F5A347>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Scopri su store.eblcraft.it"
+
+  navigation:
+    close:
+      slot: 45
+      material: BARRIER
+      name: "<#EF4444><b>✖ Chiudi</b>"
+      lore:
+        - "<#B8C8D4>Chiudi questo menu."
+    previous:
+      slot: 48
+      material: ARROW
+      name: "<#F1DFBB><b>← Precedente</b>"
+      lore:
+        - "<#B8C8D4>Vai a pagina <#EDF4F8>%previous_page%<#B8C8D4>."
+    page:
+      slot: 49
+      material: BOOK
+      name: "<#C084FC><b>Pagina %page_display%<#52606D>/<#F1DFBB>%total_pages%</b>"
+      lore:
+        - "<#B8C8D4>▸ ᴡᴀʀᴘ ꜱᴇʀᴠᴇʀ: <#EDF4F8>%total_warps%"
+        - "<#B8C8D4>▸ ʙʟᴀᴢᴇᴄᴏɪɴꜱ: <#F5A347>%blazecoins%"
+    next:
+      slot: 50
+      material: ARROW
+      name: "<#F1DFBB><b>Successiva →</b>"
+      lore:
+        - "<#B8C8D4>Vai a pagina <#EDF4F8>%next_page%<#B8C8D4>."
+
+  items:
+    accent-border:
+      material: PURPLE_STAINED_GLASS_PANE
+      name: " "
+      slots:
+        - 0
+        - 1
+        - 2
+        - 6
+        - 7
+        - 8
+        - 9
+        - 17
+        - 18
+        - 26
+        - 27
+        - 35
+        - 36
+        - 44
+        - 46
+        - 47
+        - 48
+        - 50
+        - 51
+        - 53
+    sponsored-panels:
+      material: ORANGE_STAINED_GLASS_PANE
+      name: "<#F5A347><b>✦ Fascia Sponsorizzati</b>"
+      lore:
+        - "<#B8C8D4>Questa riga ospita i Player Warps"
+        - "<#B8C8D4>sponsorizzati in BlazeCoins!"
+      slots:
+        - 36
+        - 44
+    header-info:
+      material: LODESTONE
+      name: "<gradient:#C084FC:#F5A347><b>✦ EBLCraft Warps</b></gradient>"
+      lore:
+        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+        - "<#B8C8D4>▸ ɪ ᴛᴜᴏɪ ᴡᴀʀᴘ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - "<#B8C8D4>▸ ꜱᴀʟᴅᴏ: <#F5A347>%blazecoins%"
+        - ""
+        - "<#52606D>Usa le schede ai lati per cambiare vista"
+      slots:
+        - 4
