@@ -24,6 +24,7 @@ public final class WarpNames {
             "server", "official", "essentials", "ufficiali",
             "players", "player", "giocatori",
             "info",
+            "sync", "sincronizza",
             "reload", "ricarica"
     );
 

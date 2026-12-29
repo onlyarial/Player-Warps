@@ -1,11 +1,13 @@
 package it.eblcraft.playerwarps.listener;
 
 import it.eblcraft.playerwarps.PlayerWarps;
+import it.eblcraft.playerwarps.command.PWarpCommand;
 import it.eblcraft.playerwarps.model.PlayerWarp;
 import it.eblcraft.playerwarps.model.ServerWarp;
 import it.eblcraft.playerwarps.rank.RankProfile;
 import it.eblcraft.playerwarps.util.SafeLocation;
 import it.eblcraft.playerwarps.util.Text;
+import it.eblcraft.playerwarps.util.WarpNames;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Color;
@@ -23,6 +25,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class TeleportListener implements Listener {
@@ -31,18 +34,25 @@ public class TeleportListener implements Listener {
     private final PlayerWarps plugin;
     private final Map<UUID, PendingTeleport> pending = new HashMap<>();
     private final Map<UUID, Long> cooldowns = new HashMap<>();
+    private final Map<UUID, Long> ownerTeleportCooldowns = new HashMap<>();
+    private final Map<String, Long> visitCooldowns = new HashMap<>();
 
     public TeleportListener(PlayerWarps plugin) {
         this.plugin = plugin;
     }
 
     public void startPlayerWarpTeleport(Player player, PlayerWarp warp) {
+        boolean isAdmin = player.hasPermission("playerwarps.admin");
+        if (warp.suspended() && !isAdmin) {
+            sendSuspendedMessage(player, warp);
+            return;
+        }
         Location target = warp.location();
         if (target == null) {
             Text.send(player, msg("prefix"), msg("teleport-world-not-loaded"));
             return;
         }
-        startTeleport(player, warp.name(), warp.name(), target, "teleport.player-warp", true, null);
+        startTeleport(player, warp.name(), warp.name(), target, "teleport.player-warp", true, null, warp.ownerUuid());
     }
 
     public void startServerWarpTeleport(Player player, ServerWarp warp) {
@@ -55,7 +65,7 @@ public class TeleportListener implements Listener {
             Text.send(player, msg("prefix"), msg("teleport-world-not-loaded"));
             return;
         }
-        startTeleport(player, warp.displayName(), null, target, "teleport.server-warp", false, warp.id());
+        startTeleport(player, warp.displayName(), null, target, "teleport.server-warp", false, warp.id(), null);
     }
 
     private void startTeleport(
@@ -65,7 +75,8 @@ public class TeleportListener implements Listener {
             Location target,
             String effectPath,
             boolean isPlayerWarp,
-            String serverWarpId
+            String serverWarpId,
+            UUID warpOwnerUuid
     ) {
         if (isPlayerWarp && !player.hasPermission("playerwarps.use")) {
             Text.send(player, msg("prefix"), msg("no-permission"));
@@ -85,6 +96,27 @@ public class TeleportListener implements Listener {
         }
 
         boolean isAdmin = player.hasPermission("playerwarps.admin");
+        boolean isOwner = isPlayerWarp && warpOwnerUuid != null && warpOwnerUuid.equals(player.getUniqueId());
+        long now = System.currentTimeMillis();
+
+        if (isOwner && !isAdmin) {
+            if (!plugin.getConfig().getBoolean("anti-home-abuse.allow-owner-teleport", true)) {
+                Text.send(player, msg("prefix"), msg("owner-teleport-disabled"));
+                Text.playSound(player, "entity.villager.no", 0.6f, 1.0f);
+                return;
+            }
+            if (!player.hasPermission("playerwarps.bypass.cooldown")) {
+                Long ownerCdUntil = ownerTeleportCooldowns.get(player.getUniqueId());
+                if (ownerCdUntil != null && ownerCdUntil > now) {
+                    long remSec = Math.max(1L, (long) Math.ceil((ownerCdUntil - now) / 1000.0));
+                    Text.send(player, msg("prefix"), msg("owner-teleport-cooldown")
+                            .replace("%time%", PWarpCommand.formatSeconds(remSec)));
+                    Text.playSound(player, "entity.villager.no", 0.6f, 1.0f);
+                    return;
+                }
+            }
+        }
+
         if (!isAdmin && plugin.getConfig().getBoolean("settings.safe-warp.check-on-teleport", true)
                 && !SafeLocation.isSafe(target)) {
             Text.send(player, msg("prefix"), msg("teleport-unsafe"));
@@ -93,7 +125,6 @@ public class TeleportListener implements Listener {
         }
 
         RankProfile rank = plugin.rankManager().resolve(player);
-        long now = System.currentTimeMillis();
         Long expiresAt = cooldowns.get(player.getUniqueId());
         if (!isAdmin && expiresAt != null && expiresAt > now) {
             long remainingSeconds = Math.max(1L, (long) Math.ceil((expiresAt - now) / 1000.0));
@@ -107,7 +138,7 @@ public class TeleportListener implements Listener {
 
         int delaySeconds = isAdmin ? 0 : Math.max(0, rank.teleportDelaySeconds());
         if (delaySeconds <= 0) {
-            executeTeleport(player, displayName, playerWarpName, target, effectPath, isPlayerWarp, serverWarpId, rank);
+            executeTeleport(player, displayName, playerWarpName, target, effectPath, isPlayerWarp, serverWarpId, warpOwnerUuid, rank);
             return;
         }
 
@@ -170,7 +201,7 @@ public class TeleportListener implements Listener {
                     removed.task().cancel();
                     if (removed.bossBar() != null) player.hideBossBar(removed.bossBar());
                 }
-                executeTeleport(player, displayName, playerWarpName, target, effectPath, isPlayerWarp, serverWarpId, rank);
+                executeTeleport(player, displayName, playerWarpName, target, effectPath, isPlayerWarp, serverWarpId, warpOwnerUuid, rank);
             }
         }, TICK_INTERVAL, TICK_INTERVAL);
 
@@ -185,18 +216,27 @@ public class TeleportListener implements Listener {
             String effectPath,
             boolean isPlayerWarp,
             String serverWarpId,
+            UUID warpOwnerUuid,
             RankProfile rank
     ) {
         if (!player.isOnline()) return;
 
+        boolean isAdmin = player.hasPermission("playerwarps.admin");
         if (isPlayerWarp) {
             if (!player.hasPermission("playerwarps.use")) {
                 Text.send(player, msg("prefix"), msg("no-permission"));
                 return;
             }
-            if (playerWarpName != null && !plugin.storage().exists(playerWarpName)) {
-                Text.send(player, msg("prefix"), msg("warp-not-found"));
-                return;
+            if (playerWarpName != null) {
+                Optional<PlayerWarp> currentOpt = plugin.storage().getWarp(playerWarpName);
+                if (currentOpt.isEmpty()) {
+                    Text.send(player, msg("prefix"), msg("warp-not-found"));
+                    return;
+                }
+                if (currentOpt.get().suspended() && !isAdmin) {
+                    sendSuspendedMessage(player, currentOpt.get());
+                    return;
+                }
             }
         }
         if (!isPlayerWarp && serverWarpId != null
@@ -212,11 +252,33 @@ public class TeleportListener implements Listener {
                 Text.send(player, msg("prefix"), msg("teleport-world-not-loaded"));
                 return;
             }
+            long now = System.currentTimeMillis();
+            boolean isOwner = isPlayerWarp && warpOwnerUuid != null && warpOwnerUuid.equals(player.getUniqueId());
             if (isPlayerWarp && playerWarpName != null) {
-                plugin.storage().incrementVisits(playerWarpName);
+                boolean allowOwnerVisits = plugin.getConfig().getBoolean("anti-home-abuse.count-owner-visits", false);
+                long visitCooldownMs = Math.max(0L, plugin.getConfig().getLong("anti-home-abuse.visit-count-cooldown-seconds", 300L)) * 1000L;
+                if (!isOwner || allowOwnerVisits) {
+                    String visitKey = player.getUniqueId() + ":" + WarpNames.normalize(playerWarpName);
+                    Long lastVisit = visitCooldowns.get(visitKey);
+                    if (visitCooldownMs == 0L || lastVisit == null || now - lastVisit >= visitCooldownMs) {
+                        plugin.storage().incrementVisits(playerWarpName);
+                        if (visitCooldownMs > 0L) {
+                            if (visitCooldowns.size() > 4096) {
+                                visitCooldowns.entrySet().removeIf(e -> now - e.getValue() >= visitCooldownMs);
+                            }
+                            visitCooldowns.put(visitKey, now);
+                        }
+                    }
+                }
+                if (isOwner && !isAdmin && !player.hasPermission("playerwarps.bypass.cooldown")) {
+                    long ownerCdSec = Math.max(0L, plugin.getConfig().getLong("anti-home-abuse.owner-teleport-cooldown-seconds", 60L));
+                    if (ownerCdSec > 0L) {
+                        ownerTeleportCooldowns.put(player.getUniqueId(), now + ownerCdSec * 1000L);
+                    }
+                }
             }
-            if (!player.hasPermission("playerwarps.admin") && rank.teleportCooldownSeconds() > 0) {
-                cooldowns.put(player.getUniqueId(), System.currentTimeMillis() + (rank.teleportCooldownSeconds() * 1000L));
+            if (!isAdmin && rank.teleportCooldownSeconds() > 0) {
+                cooldowns.put(player.getUniqueId(), now + (rank.teleportCooldownSeconds() * 1000L));
             }
             if (plugin.getConfig().getBoolean(effectPath + ".particles.enabled", true)) {
                 spawnArrivalBurst(player, effectPath);
@@ -236,6 +298,17 @@ public class TeleportListener implements Listener {
             }
             Text.send(player, msg("prefix"), msg("teleported").replace("%warp%", displayName));
         }));
+    }
+
+    private void sendSuspendedMessage(Player player, PlayerWarp warp) {
+        if (warp.ownerUuid().equals(player.getUniqueId())) {
+            Text.send(player, msg("prefix"), msg("warp-suspended-owner")
+                    .replace("%warp%", warp.name())
+                    .replace("%store_url%", plugin.rankManager().storeUrl()));
+        } else {
+            Text.send(player, msg("prefix"), msg("warp-suspended-public"));
+        }
+        Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
     }
 
     private void showCountdownTitle(Player player, String displayName, int seconds, String effectPath) {

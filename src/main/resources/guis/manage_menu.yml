@@ -5,6 +5,7 @@
 
 placeholders:
   favorite-star: "<#F5A347>★ "
+  suspended-badge: "<#EF4444>✖ ꜱᴏꜱᴘᴇꜱᴏ <#52606D>• <#B8C8D4>Rank scaduto"
   no-description: ""
 
 manage:
@@ -53,6 +54,23 @@ manage:
       - ""
       - "<#4FD1FF>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Teletrasportati"
       - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Modifica warp"
+
+  suspended-warp-item:
+    name: "<#94A3B8><b>%warp%</b> <#EF4444>(ꜱᴏꜱᴘᴇꜱᴏ)"
+    featured-glow: false
+    lore:
+      - "%suspended_badge%"
+      - "%description%"
+      - ""
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ ꜱᴀʟᴠᴀᴛᴇ: <#F1DFBB>%visits%"
+      - ""
+      - "<#B8C8D4>Resta salvato e nascosto al pubblico."
+      - "<#B8C8D4>Si riattiverà automaticamente rinnovando"
+      - "<#B8C8D4>il rank su <#F5A347>store.eblcraft.it<#B8C8D4>!"
+      - ""
+      - "<#EF4444>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Non utilizzabile"
+      - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Dettagli / Elimina"
 
   empty-slot:
     material: GRAY_STAINED_GLASS_PANE
@@ -133,7 +151,8 @@ manage:
       name: "<gradient:#F5A347:#F1DFBB><b>✦ Gestione Warp</b></gradient>"
       lore:
         - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
-        - "<#B8C8D4>▸ ᴡᴀʀᴘ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - "<#B8C8D4>▸ ᴀᴛᴛɪᴠɪ: <#4ADE80>%active_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - "<#B8C8D4>▸ ꜱᴏꜱᴘᴇꜱɪ: <#EF4444>%suspended_warps%"
         - ""
         - "<#B8C8D4>Tasto destro su un warp"
         - "<#B8C8D4>per aprire l'editor completo."

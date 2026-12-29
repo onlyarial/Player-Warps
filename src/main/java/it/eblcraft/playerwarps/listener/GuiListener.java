@@ -7,7 +7,6 @@ import it.eblcraft.playerwarps.model.PlayerWarp;
 import it.eblcraft.playerwarps.model.ServerWarp;
 import it.eblcraft.playerwarps.model.SponsoredEntry;
 import it.eblcraft.playerwarps.storage.SponsoredStorage;
-import it.eblcraft.playerwarps.util.SafeLocation;
 import it.eblcraft.playerwarps.util.Text;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -133,6 +132,13 @@ public class GuiListener implements Listener {
                 }
                 playUiClick(player);
                 plugin.warpGui().openEdit(player, warp);
+                return;
+            }
+            if (warp.suspended() && !player.hasPermission("playerwarps.admin")) {
+                Text.send(player, msg("prefix"), msg("warp-suspended-owner")
+                        .replace("%warp%", warp.name())
+                        .replace("%store_url%", plugin.rankManager().storeUrl()));
+                playClickError(player);
                 return;
             }
             if (!player.hasPermission("playerwarps.use")) {
@@ -261,20 +267,18 @@ public class GuiListener implements Listener {
                 plugin.warpGui().openDefault(player);
             }
             case "edit_move" -> withEditableWarp(player, holder, warp -> {
-                if (plugin.getConfig().getBoolean("settings.safe-warp.check-on-create", true)
-                        && !player.hasPermission("playerwarps.admin")
-                        && !SafeLocation.isSafe(player.getLocation())) {
-                    Text.send(player, msg("prefix"), msg("unsafe-location"));
-                    playClickError(player);
-                    return;
-                }
+                if (!ensureNotSuspended(player, warp)) return;
+                if (!plugin.commandHandler().checkMoveCooldown(player)) return;
+                if (!plugin.commandHandler().checkLocationAllowed(player, player.getLocation(), warp.name())) return;
                 PlayerWarp updated = warp.withLocation(player.getLocation());
                 plugin.storage().replaceWarp(warp.name(), updated);
+                plugin.commandHandler().markMoveCooldown(player);
                 Text.send(player, msg("prefix"), msg("warp-moved").replace("%warp%", updated.name()));
                 Text.playSound(player, "entity.enderman.teleport", 0.7f, 1.3f);
                 plugin.warpGui().openEdit(player, updated);
             });
             case "edit_icon" -> withEditableWarp(player, holder, warp -> {
+                if (!ensureNotSuspended(player, warp)) return;
                 if (!plugin.rankManager().resolve(player).allowCustomIcon() && !player.hasPermission("playerwarps.admin")) {
                     Text.send(player, msg("prefix"), msg("rank-perk-locked")
                             .replace("%store_url%", plugin.rankManager().storeUrl()));
@@ -294,6 +298,7 @@ public class GuiListener implements Listener {
                 plugin.warpGui().openEdit(player, updated);
             });
             case "edit_rename" -> withEditableWarp(player, holder, warp -> {
+                if (!ensureNotSuspended(player, warp)) return;
                 player.closeInventory();
                 playUiClick(player);
                 String plain = Text.stripFormatting(warp.name());
@@ -301,6 +306,7 @@ public class GuiListener implements Listener {
                         msg("edit-prompt-rename").replace("%warp_plain%", plain).replace("%warp%", warp.name()));
             });
             case "edit_description" -> withEditableWarp(player, holder, warp -> {
+                if (!ensureNotSuspended(player, warp)) return;
                 player.closeInventory();
                 playUiClick(player);
                 String plain = Text.stripFormatting(warp.name());
@@ -308,6 +314,7 @@ public class GuiListener implements Listener {
                         msg("edit-prompt-description").replace("%warp_plain%", plain).replace("%warp%", warp.name()));
             });
             case "edit_sponsor" -> withEditableWarp(player, holder, warp -> {
+                if (!ensureNotSuspended(player, warp)) return;
                 if (!validateSponsorEligibility(player, warp)) return;
                 playUiClick(player);
                 plugin.warpGui().openSponsorConfirmStep1(player, warp);
@@ -318,6 +325,7 @@ public class GuiListener implements Listener {
                         msg("sponsor-rank-required").replace("%store_url%", plugin.rankManager().storeUrl()));
             }
             case "edit_teleport" -> withEditableWarp(player, holder, warp -> {
+                if (!ensureNotSuspended(player, warp)) return;
                 if (!player.hasPermission("playerwarps.use")) {
                     player.closeInventory();
                     Text.send(player, msg("prefix"), msg("no-permission"));
@@ -332,9 +340,16 @@ public class GuiListener implements Listener {
                 plugin.warpGui().openConfirmDelete(player, warp);
             });
             case "confirm_delete" -> withEditableWarp(player, holder, warp -> {
+                UUID ownerUuid = warp.ownerUuid();
                 plugin.storage().removeWarp(warp.name());
                 Text.send(player, msg("prefix"), msg("warp-deleted").replace("%warp%", warp.name()));
                 Text.playSound(player, "block.anvil.break", 0.5f, 1.2f);
+                if (plugin.storage().countSuspendedOwned(ownerUuid) > 0) {
+                    Player ownerOnline = plugin.getServer().getPlayer(ownerUuid);
+                    if (ownerOnline != null && ownerOnline.isOnline()) {
+                        plugin.suspensionService().reconcilePlayer(ownerOnline, true);
+                    }
+                }
                 plugin.warpGui().openManage(player, 0);
             });
             case "cancel_delete" -> withEditableWarp(player, holder, warp -> {
@@ -345,6 +360,15 @@ public class GuiListener implements Listener {
                 // Unknown action key; ignore safely.
             }
         }
+    }
+
+    private boolean ensureNotSuspended(Player player, PlayerWarp warp) {
+        if (!warp.suspended() || player.hasPermission("playerwarps.admin")) return true;
+        Text.send(player, msg("prefix"), msg("warp-suspended-owner")
+                .replace("%warp%", warp.name())
+                .replace("%store_url%", plugin.rankManager().storeUrl()));
+        playClickError(player);
+        return false;
     }
 
     private void startSponsorFlowFromGui(Player player) {
@@ -359,8 +383,8 @@ public class GuiListener implements Listener {
             return;
         }
 
-        List<PlayerWarp> owned = plugin.storage().ownedBy(player.getUniqueId());
-        if (owned.isEmpty()) {
+        List<PlayerWarp> allOwned = plugin.storage().ownedBy(player.getUniqueId());
+        if (allOwned.isEmpty()) {
             if (!plugin.rankManager().canCreate(player) && !player.hasPermission("playerwarps.admin")) {
                 Text.send(player, msg("prefix"), msg("rank-required").replace("%store_url%", plugin.rankManager().storeUrl()));
             } else {
@@ -369,8 +393,13 @@ public class GuiListener implements Listener {
             playClickError(player);
             return;
         }
-        if (owned.size() == 1) {
-            PlayerWarp only = owned.get(0);
+        List<PlayerWarp> activeOwned = allOwned.stream().filter(w -> !w.suspended()).toList();
+        if (activeOwned.isEmpty()) {
+            ensureNotSuspended(player, allOwned.get(0));
+            return;
+        }
+        if (activeOwned.size() == 1) {
+            PlayerWarp only = activeOwned.get(0);
             if (!validateSponsorEligibility(player, only)) return;
             playUiClick(player);
             plugin.warpGui().openSponsorConfirmStep1(player, only);
@@ -386,6 +415,7 @@ public class GuiListener implements Listener {
             playClickError(player);
             return false;
         }
+        if (!ensureNotSuspended(player, warp)) return false;
         boolean isAdmin = player.hasPermission("playerwarps.admin");
         if (!isAdmin && !plugin.rankManager().canSponsor(player)) {
             Text.send(player, msg("prefix"), msg("sponsor-rank-required").replace("%store_url%", plugin.rankManager().storeUrl()));

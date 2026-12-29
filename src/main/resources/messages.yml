@@ -38,6 +38,23 @@ messages:
   limit-reached: "<#EF4444>Hai raggiunto il limite del tuo rank %rank% <#EF4444>(<#F1DFBB>%owned%/%limit%<#EF4444>). Passa a un rank superiore su <click:open_url:'%store_url%'><#F5A347><u>store.eblcraft.it</u></click>!"
   unsafe-location: "<#EF4444>Questa posizione non è sicura (serve un blocco solido sotto i piedi e spazio libero sopra)."
 
+  # Scadenza Rank & Congelamento Warp
+  warp-suspended-owner: "<#EF4444>Il warp <#F1DFBB>%warp% <#EF4444>è momentaneamente sospeso perché il tuo rank è scaduto o inferiore al limite. <#B8C8D4>Resta salvato e si riattiverà automaticamente rinnovando su <click:open_url:'%store_url%'><hover:show_text:'<#F5A347>Visita %store_url%'><#F5A347><u><b>[Apri Store]</b></u></hover></click>!"
+  warp-suspended-public: "<#EF4444>Questo Player Warp è momentaneamente sospeso (rank del proprietario scaduto)."
+  rank-warps-suspended-now: "<#F1DFBB>Il tuo rank è cambiato: <#EF4444><b>%count%</b> <#F1DFBB>warp sono stati sospesi (restano salvati e non visibili). Rinnova su <click:open_url:'%store_url%'><#F5A347><u><b>[Apri Store]</b></u></click> per riattivarli!"
+  rank-warps-suspended-join: "<#F1DFBB>Hai <#EF4444><b>%suspended%</b> <#F1DFBB>warp sospesi e <#4ADE80><b>%active%</b> <#F1DFBB>attivi. I warp sospesi restano salvati e torneranno online rinnovando su <click:open_url:'%store_url%'><#F5A347><u><b>[Apri Store]</b></u></click>."
+  rank-warps-reactivated: "<#4ADE80>Bentornato! <#F1DFBB><b>%count%</b> <#4ADE80>dei tuoi Player Warps salvati sono stati riattivati automaticamente!"
+  rank-sync-done: "<#4ADE80>Sync rank completato: <#EDF4F8>%owners% <#B8C8D4>proprietari verificati • <#EF4444>%suspended% sospesi <#52606D>• <#4ADE80>%reactivated% riattivati<#B8C8D4>."
+
+  # Protezioni Anti-Abuso "Home Extra"
+  world-disabled: "<#EF4444>Non puoi creare o spostare Player Warps nel mondo <#F1DFBB>%world%<#EF4444>."
+  too-close-to-warp: "<#EF4444>Sei troppo vicino al warp <#F1DFBB>%warp%<#EF4444> (distanza minima: <#F1DFBB>%distance% blocchi<#EF4444>)."
+  move-cooldown: "<#EF4444>Attendi ancora <#F1DFBB>%time% <#EF4444>prima di spostare di nuovo un warp."
+  create-cooldown: "<#EF4444>Attendi ancora <#F1DFBB>%time% <#EF4444>prima di creare un altro warp."
+  owner-teleport-disabled: "<#EF4444>Non puoi teletrasportarti al tuo stesso Player Warp (usa <#F1DFBB>/home<#EF4444>)."
+  owner-teleport-cooldown: "<#EF4444>Attendi <#F1DFBB>%time% <#EF4444>prima di tornare al tuo stesso Player Warp."
+  warp-created-broadcast: "<#F1DFBB>%player% <#B8C8D4>ha aperto un nuovo Player Warp pubblico: <click:run_command:'/pwarp %warp_plain%'><hover:show_text:'<#4FD1FF>Clicca per visitare %warp%'><#F5A347><b>%warp%</b></hover></click> <#52606D>(%world%)"
+
   # Slot Sponsorizzati & BlazeCoins (BlazeCommons3)
   sponsor-disabled: "<#EF4444>Gli slot sponsorizzati sono attualmente disabilitati."
   sponsor-no-warps: "<#EF4444>Non hai ancora nessun Player Warp da sponsorizzare! Usa <#F1DFBB>/pwarp set <nome><#EF4444>."
@@ -102,7 +119,7 @@ messages:
     - "<#52606D><st>                                                </st>"
     - " <gradient:#F5A347:#F1DFBB><b>✦ Profilo PlayerWarps</b></gradient> <#52606D>• <#EDF4F8>%player%"
     - " <#B8C8D4>▸ Rank: %rank%"
-    - " <#B8C8D4>▸ Warp creati: <#EDF4F8><b>%owned%</b><#52606D>/<#EDF4F8><b>%limit%</b>  <#52606D>•  <#B8C8D4>Saldo: <#F5A347><b>%blazecoins%</b>"
+    - " <#B8C8D4>▸ Warp attivi: <#EDF4F8><b>%owned%</b><#52606D>/<#EDF4F8><b>%limit%</b>%suspended_note%  <#52606D>•  <#B8C8D4>Saldo: <#F5A347><b>%blazecoins%</b>"
     - " <#B8C8D4>▸ Attesa teletrasporto: <#F1DFBB>%delay% <#52606D>• <#B8C8D4>Cooldown: <#F1DFBB>%cooldown%"
     - " <#B8C8D4>▸ Colori: %colors%  <#B8C8D4>Hex/Gradient: %hex%  <#B8C8D4>Icona: %icon%  <#B8C8D4>Desc: %desc%"
     - "<#52606D><st>                                                </st>"

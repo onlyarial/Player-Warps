@@ -122,6 +122,46 @@ ranks:
       max-description-lines: 6
 
 # ==============================================================================
+#  Scadenza Rank & Congelamento Warp (Sync online + offline LuckPerms)
+#  Quando il rank di un giocatore scade o scala verso il basso, i warp in
+#  eccesso NON vengono cancellati: restano salvati come "sospesi" (nascosti
+#  dalla lista pubblica e non utilizzabili). Se il giocatore rinnova il rank,
+#  si riattivano automaticamente mantenendo visite, descrizione e icona!
+#  In caso di downgrade (es. 5 -> 2 slot), restano attivi quelli più visitati.
+# ==============================================================================
+rank-expiry:
+  enabled: true
+  # Controllo periodico (anche per giocatori offline via LuckPerms). 0 = disabilitato.
+  check-interval-minutes: 5
+  # Avvisa il giocatore al login se ha warp sospesi o appena riattivati.
+  notify-on-join: true
+
+# ==============================================================================
+#  Protezioni Anti-Abuso "Home Extra"
+#  Scoraggiano l'uso dei Player Warps come semplici /home privati e mantengono
+#  la vetrina pubblica pulita e meritocratica.
+# ==============================================================================
+anti-home-abuse:
+  # Se false, le visite del proprietario sul proprio warp non gonfiano il contatore.
+  count-owner-visits: false
+  # Secondi minimi tra due visite conteggiate dallo stesso giocatore sullo stesso warp.
+  visit-count-cooldown-seconds: 300
+  # Cooldown extra (secondi) quando il proprietario si teletrasporta al proprio warp (0 = nessuno).
+  owner-teleport-cooldown-seconds: 60
+  # Se false, impedisce al proprietario di usare /pwarp per tornare al proprio warp.
+  allow-owner-teleport: true
+  # Cooldown (secondi) tra due spostamenti di posizione (/pwarp move).
+  move-cooldown-seconds: 600
+  # Cooldown (secondi) tra due creazioni (/pwarp set).
+  create-cooldown-seconds: 300
+  # Distanza minima in blocchi tra due Player Warps nello stesso mondo (0 = disabilitato).
+  min-distance-blocks: 0
+  # Mondi in cui non è possibile creare o spostare Player Warps (es. ["world_nether", "world_the_end"]).
+  disabled-worlds: []
+  # Annuncia in chat a tutto il server quando nasce un nuovo Player Warp pubblico.
+  announce-on-create: true
+
+# ==============================================================================
 #  Integrazione EssentialsX (Warp del Server)
 #  Mostra nella schermata iniziale i warp di EssentialsX per i quali il giocatore
 #  possiede i permessi (rispetta per-warp-permission: true / essentials.warps.<nome>).

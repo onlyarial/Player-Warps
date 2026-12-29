@@ -10,6 +10,7 @@ import it.eblcraft.playerwarps.util.Text;
 import it.eblcraft.playerwarps.util.WarpCosts;
 import it.eblcraft.playerwarps.util.WarpNames;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -32,6 +33,8 @@ import java.util.UUID;
 
 public class PWarpCommand implements CommandExecutor, TabCompleter {
     private final PlayerWarps plugin;
+    private final Map<UUID, Long> createCooldowns = new HashMap<>();
+    private final Map<UUID, Long> moveCooldowns = new HashMap<>();
 
     public PWarpCommand(PlayerWarps plugin) {
         this.plugin = plugin;
@@ -91,6 +94,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             case "sponsor", "sponsorizza", "feature", "setfeatured", "evidenza" -> sponsor(sender, args);
             case "unsponsor", "rimuovisponsor", "unfeature", "rimuovievidenza" -> unsponsor(sender, args);
             case "info" -> info(sender, args);
+            case "sync", "sincronizza" -> sync(sender);
             case "reload", "ricarica" -> {
                 if (!sender.hasPermission("playerwarps.admin")) {
                     Text.send(sender, prefix, msg("no-permission"));
@@ -102,6 +106,19 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             default -> warp(sender, WarpNames.join(args, 0));
         }
         return true;
+    }
+
+    private void sync(CommandSender sender) {
+        String prefix = msg("prefix");
+        if (!sender.hasPermission("playerwarps.admin")) {
+            Text.send(sender, prefix, msg("no-permission"));
+            return;
+        }
+        plugin.suspensionService().syncAllOwnersAsync(summary -> Text.send(sender, prefix,
+                msg("rank-sync-done")
+                        .replace("%owners%", String.valueOf(summary.ownersChecked()))
+                        .replace("%suspended%", String.valueOf(summary.suspendedCount()))
+                        .replace("%reactivated%", String.valueOf(summary.reactivatedCount()))));
     }
 
     private void openServerWarps(CommandSender sender) {
@@ -138,6 +155,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             Text.send(player, prefix, msg("usage-set"));
             return;
         }
+        if (!checkCreateCooldown(player)) return;
 
         String rawName = WarpNames.join(args, 1);
         String name = Text.sanitizePlayerInput(rawName, rank.allowColors(), rank.allowHex(), isAdmin);
@@ -153,18 +171,15 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             Text.send(player, prefix, msg("warp-exists"));
             return;
         }
+        if (!checkLocationAllowed(player, player.getLocation(), null)) return;
 
-        if (!isAdmin && plugin.getConfig().getBoolean("settings.safe-warp.check-on-create", true)
-                && !SafeLocation.isSafe(player.getLocation())) {
-            Text.send(player, prefix, msg("unsafe-location"));
-            Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
-            return;
+        if (plugin.storage().countSuspendedOwned(player.getUniqueId()) > 0) {
+            plugin.suspensionService().reconcilePlayer(player, false);
         }
-
-        int owned = plugin.storage().countOwned(player.getUniqueId());
-        if (!isAdmin && !rank.isUnlimited() && owned >= rank.maxWarps()) {
+        int ownedActive = plugin.storage().countActiveOwned(player.getUniqueId());
+        if (!isAdmin && !rank.isUnlimited() && ownedActive >= rank.maxWarps()) {
             Text.send(player, prefix, msg("limit-reached")
-                    .replace("%owned%", String.valueOf(owned))
+                    .replace("%owned%", String.valueOf(ownedActive))
                     .replace("%limit%", rank.formattedLimit())
                     .replace("%rank%", rank.displayName())
                     .replace("%store_url%", plugin.rankManager().storeUrl()));
@@ -189,10 +204,25 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         PlayerWarp warp = new PlayerWarp(name, player.getUniqueId(), player.getName(), player.getLocation(), icon, System.currentTimeMillis())
                 .withRankBadge(rank.badge());
         plugin.storage().addWarp(warp);
+        markCreateCooldown(player);
         Text.playSound(player, "entity.player.levelup", 0.6f, 1.4f);
         Text.send(player, prefix, msg("warp-created")
                 .replace("%warp%", name)
                 .replace("%warp_plain%", Text.stripFormatting(name)));
+
+        if (plugin.getConfig().getBoolean("anti-home-abuse.announce-on-create", true)) {
+            String worldName = plugin.warpGui().worldDisplayName(warp.worldName());
+            String broadcast = msg("warp-created-broadcast")
+                    .replace("%player%", player.getName())
+                    .replace("%warp%", name)
+                    .replace("%warp_plain%", Text.stripFormatting(name))
+                    .replace("%world%", worldName);
+            for (Player other : Bukkit.getOnlinePlayers()) {
+                if (!other.getUniqueId().equals(player.getUniqueId())) {
+                    Text.send(other, prefix, broadcast);
+                }
+            }
+        }
     }
 
     private void delete(CommandSender sender, String[] args) {
@@ -215,8 +245,15 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             Text.send(player, prefix, msg("not-owner"));
             return;
         }
+        UUID ownerUuid = warp.ownerUuid();
         plugin.storage().removeWarp(warp.name());
         Text.send(player, prefix, msg("warp-deleted").replace("%warp%", warp.name()));
+        if (plugin.storage().countSuspendedOwned(ownerUuid) > 0) {
+            Player ownerOnline = Bukkit.getPlayer(ownerUuid);
+            if (ownerOnline != null && ownerOnline.isOnline()) {
+                plugin.suspensionService().reconcilePlayer(ownerOnline, true);
+            }
+        }
     }
 
     private void rename(CommandSender sender, String[] args) {
@@ -246,6 +283,10 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         boolean isAdmin = player.hasPermission("playerwarps.admin");
         if (!warp.ownerUuid().equals(player.getUniqueId()) && !isAdmin) {
             Text.send(player, prefix, msg("not-owner"));
+            return;
+        }
+        if (warp.suspended() && !isAdmin) {
+            sendSuspendedOwner(player, warp);
             return;
         }
 
@@ -297,13 +338,16 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             Text.send(player, prefix, msg("not-owner"));
             return;
         }
-        if (!isAdmin && plugin.getConfig().getBoolean("settings.safe-warp.check-on-create", true)
-                && !SafeLocation.isSafe(player.getLocation())) {
-            Text.send(player, prefix, msg("unsafe-location"));
+        if (warp.suspended() && !isAdmin) {
+            sendSuspendedOwner(player, warp);
             return;
         }
+        if (!checkMoveCooldown(player)) return;
+        if (!checkLocationAllowed(player, player.getLocation(), warp.name())) return;
+
         PlayerWarp updated = warp.withLocation(player.getLocation());
         plugin.storage().replaceWarp(warp.name(), updated);
+        markMoveCooldown(player);
         Text.playSound(player, "entity.enderman.teleport", 0.7f, 1.3f);
         Text.send(player, prefix, msg("warp-moved").replace("%warp%", updated.name()));
     }
@@ -332,6 +376,10 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         PlayerWarp warp = optional.get();
         if (!warp.ownerUuid().equals(player.getUniqueId()) && !isAdmin) {
             Text.send(player, prefix, msg("not-owner"));
+            return;
+        }
+        if (warp.suspended() && !isAdmin) {
+            sendSuspendedOwner(player, warp);
             return;
         }
         ItemStack hand = player.getInventory().getItemInMainHand();
@@ -394,6 +442,11 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             return;
         }
         PlayerWarp warp = optional.get();
+        if (warp.suspended() && !plugin.favorites().isFavorite(player.getUniqueId(), warp.name())) {
+            Text.send(player, prefix, msg("warp-suspended-public"));
+            Text.playSound(player, "entity.villager.no", 0.6f, 1.0f);
+            return;
+        }
         boolean nowFavorite = plugin.favorites().toggle(player.getUniqueId(), warp.name());
         Text.send(player, prefix, (nowFavorite ? msg("favorite-added") : msg("favorite-removed")).replace("%warp%", warp.name()));
     }
@@ -428,6 +481,10 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         PlayerWarp warp = optional.get();
         if (!warp.ownerUuid().equals(player.getUniqueId()) && !isAdmin) {
             Text.send(player, prefix, msg("not-owner"));
+            return;
+        }
+        if (warp.suspended() && !isAdmin) {
+            sendSuspendedOwner(player, warp);
             return;
         }
 
@@ -556,14 +613,22 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length < 2) {
-            List<PlayerWarp> owned = plugin.storage().ownedBy(player.getUniqueId());
-            if (owned.isEmpty()) {
+            List<PlayerWarp> allOwned = plugin.storage().ownedBy(player.getUniqueId());
+            List<PlayerWarp> activeOwned = new ArrayList<>();
+            for (PlayerWarp w : allOwned) {
+                if (!w.suspended()) activeOwned.add(w);
+            }
+            if (allOwned.isEmpty()) {
                 Text.send(player, prefix, msg(plugin.rankManager().canCreate(player) || isAdmin ? "sponsor-no-warps" : "rank-required")
                         .replace("%store_url%", plugin.rankManager().storeUrl()));
                 return;
             }
-            if (owned.size() == 1) {
-                plugin.warpGui().openSponsorConfirmStep1(player, owned.get(0));
+            if (activeOwned.isEmpty()) {
+                sendSuspendedOwner(player, allOwned.get(0));
+                return;
+            }
+            if (activeOwned.size() == 1) {
+                plugin.warpGui().openSponsorConfirmStep1(player, activeOwned.get(0));
             } else {
                 plugin.warpGui().openSponsorSelect(player);
             }
@@ -596,6 +661,10 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         PlayerWarp warp = optional.get();
         if (!warp.ownerUuid().equals(player.getUniqueId()) && !isAdmin) {
             Text.send(player, prefix, msg("not-owner"));
+            return;
+        }
+        if (warp.suspended() && !isAdmin) {
+            sendSuspendedOwner(player, warp);
             return;
         }
 
@@ -658,7 +727,9 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         }
 
         RankProfile rank = plugin.rankManager().resolve(target);
-        int owned = plugin.storage().countOwned(target.getUniqueId());
+        int active = plugin.storage().countActiveOwned(target.getUniqueId());
+        int suspended = plugin.storage().countSuspendedOwned(target.getUniqueId());
+        String suspendedNote = suspended > 0 ? " <#EF4444>(" + suspended + " sospesi)" : "";
         String yes = "<#4ADE80>✔";
         String no = "<#EF4444>✖";
 
@@ -666,7 +737,9 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             Text.sendRaw(sender, line
                     .replace("%player%", target.getName())
                     .replace("%rank%", rank.displayName())
-                    .replace("%owned%", String.valueOf(owned))
+                    .replace("%owned%", String.valueOf(active))
+                    .replace("%suspended%", String.valueOf(suspended))
+                    .replace("%suspended_note%", suspendedNote)
                     .replace("%limit%", rank.formattedLimit())
                     .replace("%delay%", rank.teleportDelaySeconds() + "s")
                     .replace("%cooldown%", rank.teleportCooldownSeconds() + "s")
@@ -678,6 +751,111 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
                     .replace("%blazecoins%", plugin.warpGui().formattedBalance(target))
                     .replace("%store_url%", plugin.rankManager().storeUrl()));
         }
+    }
+
+    public boolean checkLocationAllowed(Player player, Location loc, String ignoreWarpName) {
+        if (player.hasPermission("playerwarps.admin")) return true;
+        String prefix = msg("prefix");
+        if (loc == null || loc.getWorld() == null) {
+            Text.send(player, prefix, msg("unsafe-location"));
+            Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
+            return false;
+        }
+
+        String worldName = loc.getWorld().getName();
+        for (String disabled : plugin.getConfig().getStringList("anti-home-abuse.disabled-worlds")) {
+            if (disabled != null && disabled.equalsIgnoreCase(worldName)) {
+                Text.send(player, prefix, msg("world-disabled").replace("%world%", plugin.warpGui().worldDisplayName(worldName)));
+                Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
+                return false;
+            }
+        }
+
+        if (plugin.getConfig().getBoolean("settings.safe-warp.check-on-create", true) && !SafeLocation.isSafe(loc)) {
+            Text.send(player, prefix, msg("unsafe-location"));
+            Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
+            return false;
+        }
+
+        double minDist = plugin.getConfig().getDouble("anti-home-abuse.min-distance-blocks", 0.0);
+        if (minDist > 0.0) {
+            double minDistSq = minDist * minDist;
+            String ignoreKey = ignoreWarpName == null ? null : WarpNames.normalize(ignoreWarpName);
+            for (PlayerWarp other : plugin.storage().getWarps()) {
+                if (ignoreKey != null && ignoreKey.equals(WarpNames.normalize(other.name()))) continue;
+                if (!worldName.equalsIgnoreCase(other.worldName())) continue;
+                double dx = loc.getX() - other.x();
+                double dy = loc.getY() - other.y();
+                double dz = loc.getZ() - other.z();
+                if ((dx * dx + dy * dy + dz * dz) < minDistSq) {
+                    Text.send(player, prefix, msg("too-close-to-warp")
+                            .replace("%distance%", String.valueOf(Math.round(minDist)))
+                            .replace("%warp%", other.name()));
+                    Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public boolean checkCreateCooldown(Player player) {
+        if (player.hasPermission("playerwarps.admin") || player.hasPermission("playerwarps.bypass.cooldown")) return true;
+        Long until = createCooldowns.get(player.getUniqueId());
+        long now = System.currentTimeMillis();
+        if (until != null && until > now) {
+            long remSec = Math.max(1L, (long) Math.ceil((until - now) / 1000.0));
+            Text.send(player, msg("prefix"), msg("create-cooldown").replace("%time%", formatSeconds(remSec)));
+            Text.playSound(player, "entity.villager.no", 0.6f, 1.0f);
+            return false;
+        }
+        return true;
+    }
+
+    public void markCreateCooldown(Player player) {
+        if (player.hasPermission("playerwarps.admin") || player.hasPermission("playerwarps.bypass.cooldown")) return;
+        long sec = Math.max(0L, plugin.getConfig().getLong("anti-home-abuse.create-cooldown-seconds", 0L));
+        if (sec > 0L) createCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + sec * 1000L);
+    }
+
+    public boolean checkMoveCooldown(Player player) {
+        if (player.hasPermission("playerwarps.admin") || player.hasPermission("playerwarps.bypass.cooldown")) return true;
+        Long until = moveCooldowns.get(player.getUniqueId());
+        long now = System.currentTimeMillis();
+        if (until != null && until > now) {
+            long remSec = Math.max(1L, (long) Math.ceil((until - now) / 1000.0));
+            Text.send(player, msg("prefix"), msg("move-cooldown").replace("%time%", formatSeconds(remSec)));
+            Text.playSound(player, "entity.villager.no", 0.6f, 1.0f);
+            return false;
+        }
+        return true;
+    }
+
+    public void markMoveCooldown(Player player) {
+        if (player.hasPermission("playerwarps.admin") || player.hasPermission("playerwarps.bypass.cooldown")) return;
+        long sec = Math.max(0L, plugin.getConfig().getLong("anti-home-abuse.move-cooldown-seconds", 0L));
+        if (sec > 0L) moveCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + sec * 1000L);
+    }
+
+    public static String formatSeconds(long totalSeconds) {
+        long safe = Math.max(1L, totalSeconds);
+        long hours = safe / 3600L;
+        long minutes = (safe % 3600L) / 60L;
+        long seconds = safe % 60L;
+        if (hours > 0) {
+            return minutes > 0 ? hours + "h " + minutes + "m" : hours + "h";
+        }
+        if (minutes > 0) {
+            return seconds > 0 ? minutes + "m " + seconds + "s" : minutes + "m";
+        }
+        return seconds + "s";
+    }
+
+    private void sendSuspendedOwner(Player player, PlayerWarp warp) {
+        Text.send(player, msg("prefix"), msg("warp-suspended-owner")
+                .replace("%warp%", warp.name())
+                .replace("%store_url%", plugin.rankManager().storeUrl()));
+        Text.playSound(player, "entity.villager.no", 0.7f, 1.0f);
     }
 
     private void warp(CommandSender sender, String name) {
@@ -856,9 +1034,9 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
                 options.add("sponsor");
             }
             if (isAdmin) {
-                options.addAll(List.of("unsponsor", "reload"));
+                options.addAll(List.of("unsponsor", "sync", "reload"));
             }
-            for (PlayerWarp warp : plugin.storage().getWarps()) {
+            for (PlayerWarp warp : plugin.storage().getActiveWarps()) {
                 options.add(Text.stripFormatting(warp.name()));
             }
             return filter(options, args[0]);
@@ -866,10 +1044,21 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
 
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
+            if (List.of("sponsor", "sponsorizza", "feature", "setfeatured", "evidenza").contains(sub)) {
+                List<String> activeOwned = new ArrayList<>();
+                Iterable<PlayerWarp> source = (isAdmin || player == null)
+                        ? plugin.storage().getActiveWarps()
+                        : plugin.storage().ownedBy(player.getUniqueId());
+                for (PlayerWarp warp : source) {
+                    if (isAdmin || !warp.suspended()) {
+                        activeOwned.add(Text.stripFormatting(warp.name()));
+                    }
+                }
+                return filter(activeOwned, args[1]);
+            }
             if (List.of("delete", "del", "remove", "elimina", "rimuovi",
                     "rename", "rinomina", "move", "setloc", "sposta",
-                    "seticon", "icon", "icona", "edit", "modifica",
-                    "sponsor", "sponsorizza", "feature", "setfeatured", "evidenza").contains(sub)) {
+                    "seticon", "icon", "icona", "edit", "modifica").contains(sub)) {
                 return filter(editableWarpNames(player, isAdmin), args[1]);
             }
             if (List.of("description", "desc", "setdesc", "descrizione").contains(sub)) {
@@ -879,7 +1068,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             }
             if (List.of("favorite", "fav", "preferito", "preferiti").contains(sub)) {
                 List<String> all = new ArrayList<>();
-                for (PlayerWarp warp : plugin.storage().getWarps()) all.add(Text.stripFormatting(warp.name()));
+                for (PlayerWarp warp : plugin.storage().getActiveWarps()) all.add(Text.stripFormatting(warp.name()));
                 return filter(all, args[1]);
             }
             if (List.of("unsponsor", "rimuovisponsor", "unfeature", "rimuovievidenza").contains(sub) && isAdmin) {

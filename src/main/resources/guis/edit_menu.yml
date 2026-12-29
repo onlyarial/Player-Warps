@@ -7,6 +7,7 @@ placeholders:
   favorite-star: "<#F5A347>★ "
   no-description: ""
   featured-badge: "<#C084FC>✦ ɪɴ ᴇᴠɪᴅᴇɴᴢᴀ"
+  suspended-badge: "<#EF4444>✖ ꜱᴏꜱᴘᴇꜱᴏ <#52606D>• <#B8C8D4>Rank scaduto"
 
 edit:
   title: "<#10171E>Modifica: <reset>%warp%"
@@ -17,6 +18,7 @@ edit:
     name: "<#F5A347><b>%warp%</b>"
     featured-glow: true
     lore:
+      - "%suspended_badge%"
       - "%featured_badge%"
       - "%description%"
       - ""

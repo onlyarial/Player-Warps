@@ -95,6 +95,25 @@ lp user NomeGiocatore permission set playerwarps.limit.10 true
 
 ---
 
+## 🔒 Scadenza Rank & Protezioni Anti-Abuso
+
+### Scadenza Rank & Congelamento Warp (`rank-expiry`)
+Quando il rank di un giocatore scade o scala verso il basso (anche mentre è **offline** via **LuckPerms**):
+- I warp in eccesso **non vengono eliminati**: vengono marcati come **`sospesi`**, nascosti dalla lista pubblica/sponsor e resi non utilizzabili.
+- In caso di downgrade (es. da `Netherite` `5` slot a `Diamante` `2` slot), restano attivi quelli con **più visite** (a parità, i più vecchi).
+- Quando il giocatore rinnova il rank (o libera uno slot eliminandone uno attivo), i warp salvati si **riattivano automaticamente** mantenendo visite, icona, coordinate e descrizione.
+- In **`I Miei Warp`** i warp sospesi restano visibili con badge rosso **`✖ SOSPESO`** (il proprietario può comunque consultarli o eliminarli).
+
+### Protezioni Anti-Abuso "Home Extra" (`anti-home-abuse`)
+Configurabili in `config.yml` per evitare che i Player Warps vengano usati come `/home` privati o gonfiati artificialmente:
+- **No Visit-Farming del proprietario** (`count-owner-visits: false`) + cooldown visite per giocatore/warp (`visit-count-cooldown-seconds: 300`).
+- **Cooldown TP del proprietario** (`owner-teleport-cooldown-seconds: 60`) o blocco totale (`allow-owner-teleport: false`).
+- **Cooldown creazione/spostamento** (`create-cooldown-seconds: 300`, `move-cooldown-seconds: 600`).
+- **Mondi disabilitati e distanza minima** (`disabled-worlds`, `min-distance-blocks`).
+- **Annuncio pubblico alla creazione** (`announce-on-create: true`) con comando cliccabile in chat.
+
+---
+
 ## 💻 Comandi
 
 Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `/pwarps`).
@@ -106,19 +125,20 @@ Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `
 | `/pwarp players` | `player`, `giocatori` | Apre direttamente i **Player Warps** (ordinati per visite) | Tutti |
 | `/pwarp <nome>` | — | Teletrasporto diretto al Player Warp indicato | Tutti |
 | `/pwarp favorite <nome>` | `fav`, `preferito`, `preferiti` | Aggiunge o rimuove un warp dai preferiti | Tutti |
-| `/pwarp info [giocatore]` | — | Mostra rank, quota warp e saldo BlazeCoins | Tutti (`[giocatore]` Staff) |
+| `/pwarp info [giocatore]` | — | Mostra rank, quota warp (attivi/sospesi) e saldo BlazeCoins | Tutti (`[giocatore]` Staff) |
 | `/pwarp help [pagina]` | `aiuto` | Mostra la guida cliccabile in chat | Tutti |
 | `/pwarp set <nome>` | `crea`, `imposta`, `create` | Crea un warp nella tua posizione attuale | Rank / Staff |
-| `/pwarp delete <nome>` | `elimina`, `rimuovi`, `del`, `remove` | Elimina un tuo warp | Proprietario / Staff |
+| `/pwarp delete <nome>` | `elimina`, `rimuovi`, `del`, `remove` | Elimina un tuo warp (anche se sospeso) | Proprietario / Staff |
 | `/pwarp rename <vecchio> <nuovo>` | `rinomina` | Rinomina o ricolora un tuo warp | Rank / Staff |
 | `/pwarp move <nome>` | `sposta`, `setloc` | Aggiorna la posizione di un tuo warp | Rank / Staff |
 | `/pwarp seticon <nome>` | `icona`, `icon` | Imposta l'icona dall'oggetto in mano (incluse teste) | Rank / Staff |
 | `/pwarp desc <warp> <azione> ...` | `descrizione`, `description`, `setdesc` | Azioni: `add`/`aggiungi`, `set`/`imposta`, `remove`/`rimuovi`, `clear`/`pulisci` | Rank / Staff |
-| `/pwarp manage` | `gestisci`, `miei` | Apre il menu di gestione dei tuoi warp | Rank / Proprietario |
+| `/pwarp manage` | `gestisci`, `miei` | Apre il menu di gestione dei tuoi warp (attivi e sospesi) | Rank / Proprietario |
 | `/pwarp edit <nome>` | `modifica` | Apre l'editor visuale del warp | Proprietario / Staff |
 | `/pwarp sponsor [nome] [ore]` | `sponsorizza`, `feature`, `evidenza` | Apre l'acquisto a doppia conferma in BlazeCoins (`[ore]` solo Staff) | Proprietario / Staff |
 | `/pwarp unsponsor <nome>` | `rimuovisponsor`, `unfeature` | Rimuove un warp dagli slot sponsorizzati | Staff |
-| `/pwarp reload` | `ricarica` | Ricarica config, messaggi, GUI, hook e dati | Staff |
+| `/pwarp sync` | `sincronizza` | Verifica i rank (online + offline LuckPerms) e sospende/riattiva i warp | Staff |
+| `/pwarp reload` | `ricarica` | Ricarica config, messaggi, GUI, hook, dati e task sync | Staff |
 
 ---
 

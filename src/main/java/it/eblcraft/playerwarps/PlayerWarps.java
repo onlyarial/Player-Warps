@@ -10,6 +10,7 @@ import it.eblcraft.playerwarps.listener.AliasListener;
 import it.eblcraft.playerwarps.listener.GuiListener;
 import it.eblcraft.playerwarps.listener.TeleportListener;
 import it.eblcraft.playerwarps.rank.RankManager;
+import it.eblcraft.playerwarps.rank.WarpSuspensionService;
 import it.eblcraft.playerwarps.storage.FavoriteStorage;
 import it.eblcraft.playerwarps.storage.SponsoredStorage;
 import it.eblcraft.playerwarps.storage.WarpStorage;
@@ -34,6 +35,7 @@ public final class PlayerWarps extends JavaPlugin {
     private EssentialsHook essentialsHook;
     private BlazeCommonsHook blazeCommonsHook;
     private RankManager rankManager;
+    private WarpSuspensionService suspensionService;
 
     private WarpStorage storage;
     private FavoriteStorage favorites;
@@ -45,6 +47,7 @@ public final class PlayerWarps extends JavaPlugin {
     private UpdateChecker updateChecker;
     private BukkitTask flushTask;
     private BukkitTask purgeTask;
+    private BukkitTask rankSyncTask;
 
     private FileConfiguration mainGuiConfig;
     private FileConfiguration serverWarpsGuiConfig;
@@ -72,6 +75,7 @@ public final class PlayerWarps extends JavaPlugin {
         this.storage = new WarpStorage(this);
         this.storage.load();
 
+        this.suspensionService = new WarpSuspensionService(this);
         this.warpGui = new WarpGui(this);
         this.teleportListener = new TeleportListener(this);
         this.commandHandler = new PWarpCommand(this);
@@ -86,7 +90,10 @@ public final class PlayerWarps extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
         getServer().getPluginManager().registerEvents(new AliasListener(this), this);
         getServer().getPluginManager().registerEvents(teleportListener, this);
+        getServer().getPluginManager().registerEvents(suspensionService, this);
         getServer().getPluginManager().registerEvents(updateChecker, this);
+
+        luckPermsHook.subscribeToRecalculate(this, suspensionService::handleLuckPermsRecalculate);
 
         this.flushTask = getServer().getScheduler().runTaskTimer(this, () -> {
             storage.flushIfDirtyAsync();
@@ -100,6 +107,14 @@ public final class PlayerWarps extends JavaPlugin {
                 getLogger().info("Rimosse " + removed + " sponsorizzazioni scadute.");
             }
         }, SPONSOR_PURGE_TICKS, SPONSOR_PURGE_TICKS);
+
+        scheduleRankSyncTask();
+        getServer().getScheduler().runTaskLater(this, () -> suspensionService.syncAllOwnersAsync(summary -> {
+            if (summary.suspendedCount() > 0 || summary.reactivatedCount() > 0) {
+                getLogger().info("Sync rank completato: " + summary.suspendedCount()
+                        + " sospesi, " + summary.reactivatedCount() + " riattivati.");
+            }
+        }), 100L);
 
         updateChecker.checkAsync();
         getLogger().info("PlayerWarps v" + getPluginMeta().getVersion()
@@ -116,6 +131,13 @@ public final class PlayerWarps extends JavaPlugin {
         if (purgeTask != null) {
             purgeTask.cancel();
             purgeTask = null;
+        }
+        if (rankSyncTask != null) {
+            rankSyncTask.cancel();
+            rankSyncTask = null;
+        }
+        if (luckPermsHook != null) {
+            luckPermsHook.shutdown();
         }
         if (teleportListener != null) {
             teleportListener.cancelAll();
@@ -136,6 +158,27 @@ public final class PlayerWarps extends JavaPlugin {
         storage.load();
         favorites.load();
         sponsored.load();
+        if (suspensionService != null) {
+            luckPermsHook.subscribeToRecalculate(this, suspensionService::handleLuckPermsRecalculate);
+            scheduleRankSyncTask();
+            suspensionService.syncAllOwnersAsync(null);
+        }
+    }
+
+    private void scheduleRankSyncTask() {
+        if (rankSyncTask != null) {
+            rankSyncTask.cancel();
+            rankSyncTask = null;
+        }
+        long minutes = getConfig().getLong("rank-expiry.check-interval-minutes", 5L);
+        if (minutes <= 0L) return;
+        long ticks = minutes * 1200L;
+        this.rankSyncTask = getServer().getScheduler().runTaskTimer(this, () -> suspensionService.syncAllOwnersAsync(summary -> {
+            if (summary.suspendedCount() > 0 || summary.reactivatedCount() > 0) {
+                getLogger().info("Sync rank periodico: " + summary.suspendedCount()
+                        + " sospesi, " + summary.reactivatedCount() + " riattivati.");
+            }
+        }), ticks, ticks);
     }
 
     private void setupHooks() {
@@ -226,6 +269,7 @@ public final class PlayerWarps extends JavaPlugin {
     public EssentialsHook essentialsHook() { return essentialsHook; }
     public BlazeCommonsHook blazeCommonsHook() { return blazeCommonsHook; }
     public RankManager rankManager() { return rankManager; }
+    public WarpSuspensionService suspensionService() { return suspensionService; }
 
     public FileConfiguration messagesConfig() { return messagesConfig; }
     public FileConfiguration mainGuiConfig() { return mainGuiConfig; }

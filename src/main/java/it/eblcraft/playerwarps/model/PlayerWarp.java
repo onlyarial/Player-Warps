@@ -29,6 +29,7 @@ public class PlayerWarp {
     private final long visits;
     private final long createdAt;
     private final String rankBadge;
+    private final boolean suspended;
 
     public PlayerWarp(String name, UUID ownerUuid, String ownerName, Location location, Material icon, long createdAt) {
         this(
@@ -48,7 +49,8 @@ public class PlayerWarp {
                 List.of(),
                 0L,
                 createdAt,
-                null
+                null,
+                false
         );
     }
 
@@ -71,6 +73,30 @@ public class PlayerWarp {
             long createdAt,
             String rankBadge
     ) {
+        this(name, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge, false);
+    }
+
+    public PlayerWarp(
+            String name,
+            UUID ownerUuid,
+            String ownerName,
+            String worldName,
+            double x,
+            double y,
+            double z,
+            float yaw,
+            float pitch,
+            Material icon,
+            String headOwner,
+            UUID headOwnerUuid,
+            String headTexture,
+            List<String> descriptionLines,
+            long visits,
+            long createdAt,
+            String rankBadge,
+            boolean suspended
+    ) {
         this.name = name;
         this.ownerUuid = ownerUuid;
         this.ownerName = ownerName;
@@ -88,6 +114,7 @@ public class PlayerWarp {
         this.visits = Math.max(0L, visits);
         this.createdAt = createdAt;
         this.rankBadge = rankBadge;
+        this.suspended = suspended;
     }
 
     public String name() { return name; }
@@ -108,6 +135,7 @@ public class PlayerWarp {
     public long visits() { return visits; }
     public long createdAt() { return createdAt; }
     public String rankBadge() { return rankBadge; }
+    public boolean suspended() { return suspended; }
 
     public Location location() {
         World world = Bukkit.getWorld(worldName);
@@ -117,19 +145,19 @@ public class PlayerWarp {
 
     public PlayerWarp renamed(String newName) {
         return new PlayerWarp(newName, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
-                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge);
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge, suspended);
     }
 
     public PlayerWarp withLocation(Location location) {
         World world = Objects.requireNonNull(location.getWorld(), "Warp world cannot be null");
         return new PlayerWarp(name, ownerUuid, ownerName, world.getName(),
                 location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch(),
-                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge);
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge, suspended);
     }
 
     public PlayerWarp withIcon(Material newIcon, String newHeadOwner, UUID newHeadOwnerUuid, String newHeadTexture) {
         return new PlayerWarp(name, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
-                newIcon, newHeadOwner, newHeadOwnerUuid, newHeadTexture, descriptionLines, visits, createdAt, rankBadge);
+                newIcon, newHeadOwner, newHeadOwnerUuid, newHeadTexture, descriptionLines, visits, createdAt, rankBadge, suspended);
     }
 
     public PlayerWarp withDescription(String newDescription) {
@@ -138,22 +166,27 @@ public class PlayerWarp {
 
     public PlayerWarp withDescriptionLines(List<String> newDescriptionLines) {
         return new PlayerWarp(name, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
-                icon, headOwner, headOwnerUuid, headTexture, newDescriptionLines, visits, createdAt, rankBadge);
+                icon, headOwner, headOwnerUuid, headTexture, newDescriptionLines, visits, createdAt, rankBadge, suspended);
     }
 
     public PlayerWarp withVisits(long newVisits) {
         return new PlayerWarp(name, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
-                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, newVisits, createdAt, rankBadge);
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, newVisits, createdAt, rankBadge, suspended);
     }
 
     public PlayerWarp withOwnerName(String newOwnerName) {
         return new PlayerWarp(name, ownerUuid, newOwnerName, worldName, x, y, z, yaw, pitch,
-                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge);
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge, suspended);
     }
 
     public PlayerWarp withRankBadge(String newRankBadge) {
         return new PlayerWarp(name, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
-                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, newRankBadge);
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, newRankBadge, suspended);
+    }
+
+    public PlayerWarp withSuspended(boolean newSuspended) {
+        return new PlayerWarp(name, ownerUuid, ownerName, worldName, x, y, z, yaw, pitch,
+                icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge, newSuspended);
     }
 
     private static List<String> cleanDescriptionLines(List<String> lines) {

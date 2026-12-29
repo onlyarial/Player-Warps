@@ -17,9 +17,11 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -69,10 +71,11 @@ public class WarpStorage {
                 long visits = yaml.getLong(path + "visits", 0L);
                 long createdAt = yaml.getLong(path + "created-at", System.currentTimeMillis());
                 String rankBadge = yaml.getString(path + "rank-badge", null);
+                boolean suspended = yaml.getBoolean(path + "suspended", false);
 
                 warps.put(WarpNames.normalize(name), new PlayerWarp(
                         name, owner, ownerName, world, x, y, z, yaw, pitch,
-                        icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge
+                        icon, headOwner, headOwnerUuid, headTexture, descriptionLines, visits, createdAt, rankBadge, suspended
                 ));
             } catch (Exception ex) {
                 plugin.getLogger().warning("Impossibile caricare il warp '" + key + "': " + ex.getMessage());
@@ -121,6 +124,7 @@ public class WarpStorage {
             yaml.set(path + "visits", warp.visits());
             yaml.set(path + "created-at", warp.createdAt());
             yaml.set(path + "rank-badge", warp.rankBadge());
+            yaml.set(path + "suspended", warp.suspended() ? true : null);
         }
         return yaml.saveToString();
     }
@@ -140,6 +144,15 @@ public class WarpStorage {
     }
 
     public Collection<PlayerWarp> getWarps() { return Collections.unmodifiableCollection(warps.values()); }
+
+    public List<PlayerWarp> getActiveWarps() {
+        List<PlayerWarp> active = new ArrayList<>();
+        for (PlayerWarp warp : warps.values()) {
+            if (!warp.suspended()) active.add(warp);
+        }
+        return active;
+    }
+
     public Optional<PlayerWarp> getWarp(String name) { return Optional.ofNullable(warps.get(WarpNames.normalize(name))); }
     public boolean exists(String name) { return warps.containsKey(WarpNames.normalize(name)); }
 
@@ -167,12 +180,61 @@ public class WarpStorage {
         saveAsync();
     }
 
+    public boolean updateWarpState(String name, boolean suspended, String ownerName, String rankBadge) {
+        String key = WarpNames.normalize(name);
+        PlayerWarp warp = warps.get(key);
+        if (warp == null) return false;
+
+        boolean changed = false;
+        PlayerWarp updated = warp;
+        if (updated.suspended() != suspended) {
+            updated = updated.withSuspended(suspended);
+            changed = true;
+        }
+        if (ownerName != null && !ownerName.isBlank() && !ownerName.equals(updated.ownerName())) {
+            updated = updated.withOwnerName(ownerName);
+            changed = true;
+        }
+        if (rankBadge != null && !rankBadge.equals(updated.rankBadge())) {
+            updated = updated.withRankBadge(rankBadge);
+            changed = true;
+        }
+        if (!changed) return false;
+        warps.put(key, updated);
+        dirty = true;
+        return true;
+    }
+
     public int countOwned(UUID owner) {
         int count = 0;
         for (PlayerWarp warp : warps.values()) {
             if (warp.ownerUuid().equals(owner)) count++;
         }
         return count;
+    }
+
+    public int countActiveOwned(UUID owner) {
+        int count = 0;
+        for (PlayerWarp warp : warps.values()) {
+            if (warp.ownerUuid().equals(owner) && !warp.suspended()) count++;
+        }
+        return count;
+    }
+
+    public int countSuspendedOwned(UUID owner) {
+        int count = 0;
+        for (PlayerWarp warp : warps.values()) {
+            if (warp.ownerUuid().equals(owner) && warp.suspended()) count++;
+        }
+        return count;
+    }
+
+    public Set<UUID> distinctOwners() {
+        Set<UUID> owners = new HashSet<>();
+        for (PlayerWarp warp : warps.values()) {
+            owners.add(warp.ownerUuid());
+        }
+        return owners;
     }
 
     public void incrementVisits(String name) {

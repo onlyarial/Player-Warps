@@ -151,7 +151,7 @@ public class WarpGui {
         for (SponsoredEntry entry : plugin.sponsored().getActiveEntries(now)) {
             if (resolved.size() >= maxSlots) break;
             Optional<PlayerWarp> warpOpt = plugin.storage().getWarp(entry.warpKey());
-            if (warpOpt.isEmpty()) continue;
+            if (warpOpt.isEmpty() || warpOpt.get().suspended()) continue;
             resolved.add(new ResolvedSponsored(entry, warpOpt.get()));
         }
         return resolved;
@@ -196,7 +196,7 @@ public class WarpGui {
         long now = System.currentTimeMillis();
         List<String> favorites = plugin.favorites().favorites(player.getUniqueId());
 
-        List<PlayerWarp> warps = new ArrayList<>(plugin.storage().getWarps());
+        List<PlayerWarp> warps = new ArrayList<>(plugin.storage().getActiveWarps());
         if (favoritesOnly) {
             warps.removeIf(w -> !favorites.contains(WarpNames.normalize(w.name())));
         }
@@ -296,7 +296,8 @@ public class WarpGui {
     public void openManage(Player player, int page) {
         long now = System.currentTimeMillis();
         List<PlayerWarp> warps = new ArrayList<>(plugin.storage().ownedBy(player.getUniqueId()));
-        warps.sort(Comparator.comparing(w -> Text.stripFormatting(w.name()).toLowerCase(Locale.ROOT)));
+        warps.sort(Comparator.comparing(PlayerWarp::suspended)
+                .thenComparing(w -> Text.stripFormatting(w.name()).toLowerCase(Locale.ROOT)));
 
         FileConfiguration gui = plugin.manageGuiConfig();
         int size = normalizeSize(gui.getInt("manage.size", 54));
@@ -336,7 +337,10 @@ public class WarpGui {
                 if (slot >= 0 && slot < size) {
                     PlayerWarp warp = warps.get(start + i);
                     SponsoredEntry entry = plugin.sponsored().getEntry(warp.name(), now).orElse(null);
-                    inv.setItem(slot, buildPlayerWarpItem(gui, "manage.warp-item", warp, player, entry, now, true));
+                    String itemPath = warp.suspended() && gui.isConfigurationSection("manage.suspended-warp-item")
+                            ? "manage.suspended-warp-item"
+                            : "manage.warp-item";
+                    inv.setItem(slot, buildPlayerWarpItem(gui, itemPath, warp, player, entry, now, true));
                 }
             }
         }
@@ -472,7 +476,10 @@ public class WarpGui {
 
     public void openSponsorSelect(Player player) {
         long now = System.currentTimeMillis();
-        List<PlayerWarp> owned = new ArrayList<>(plugin.storage().ownedBy(player.getUniqueId()));
+        List<PlayerWarp> owned = new ArrayList<>();
+        for (PlayerWarp w : plugin.storage().ownedBy(player.getUniqueId())) {
+            if (!w.suspended()) owned.add(w);
+        }
         owned.sort(Comparator.comparing(w -> Text.stripFormatting(w.name()).toLowerCase(Locale.ROOT)));
 
         int size = 27;
@@ -714,7 +721,8 @@ public class WarpGui {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
-        boolean isSponsored = sponsoredEntry != null;
+        boolean isSponsored = sponsoredEntry != null && !warp.suspended();
+        boolean isSuspended = warp.suspended();
         boolean isOwner = viewer != null && warp.ownerUuid().equals(viewer.getUniqueId());
         boolean isAdmin = viewer != null && viewer.hasPermission("playerwarps.admin");
         boolean favorite = viewer != null && plugin.favorites().isFavorite(viewer.getUniqueId(), warp.name());
@@ -724,6 +732,9 @@ public class WarpGui {
         String remaining = isSponsored ? SponsoredEntry.formatRemaining(sponsoredEntry.remainingMillis(nowMs)) : "";
         String sponsoredBadge = isSponsored
                 ? gui.getString("placeholders.featured-badge", "<#F5A347>✦ ꜱᴘᴏɴꜱᴏʀɪᴢᴢᴀᴛᴏ <#52606D>• <#F1DFBB>%remaining%").replace("%remaining%", remaining)
+                : "";
+        String suspendedBadge = isSuspended
+                ? gui.getString("placeholders.suspended-badge", "<#EF4444>✖ ꜱᴏꜱᴘᴇꜱᴏ <#52606D>• <#B8C8D4>Rank scaduto")
                 : "";
         String favStatus = favorite
                 ? gui.getString("placeholders.favorite-yes", "<#F5A347>★ Sì")
@@ -742,10 +753,12 @@ public class WarpGui {
         placeholders.put("%visits%", String.valueOf(warp.visits()));
         placeholders.put("%favorite_status%", favStatus);
         placeholders.put("%featured_badge%", sponsoredBadge);
+        placeholders.put("%suspended_badge%", suspendedBadge);
         placeholders.put("%remaining%", remaining);
         placeholders.put("%x%", String.valueOf(Math.round(warp.x())));
         placeholders.put("%y%", String.valueOf(Math.round(warp.y())));
         placeholders.put("%z%", String.valueOf(Math.round(warp.z())));
+        placeholders.put("%store_url%", plugin.rankManager().storeUrl());
 
         String rawName = gui.getString(path + ".name", "%favorite_star%<#EDF4F8><b>%warp%</b>%owner_tag%");
         meta.displayName(Text.parseGui(applyPlaceholders(rawName, placeholders)));
@@ -753,6 +766,7 @@ public class WarpGui {
         List<String> templateLore = gui.getStringList(path + ".lore");
         if (templateLore.isEmpty()) {
             templateLore = List.of(
+                    "%suspended_badge%",
                     "%featured_badge%",
                     "%description%",
                     "<#B8C8D4>▸ " + Text.smallCaps("proprietario") + ": <#EDF4F8>%owner%",
@@ -765,6 +779,7 @@ public class WarpGui {
         String noDesc = gui.getString("placeholders.no-description", "");
 
         for (String line : templateLore) {
+            if (line.contains("%suspended_badge%") && !isSuspended) continue;
             if (line.contains("%featured_badge%") && !isSponsored) continue;
             if (line.contains("%edit_hint%")) {
                 if (!manageView && (isOwner || isAdmin)) {
@@ -791,7 +806,7 @@ public class WarpGui {
         }
 
         meta.lore(lore);
-        if (isSponsored && gui.getBoolean(path + ".featured-glow", true)) {
+        if (!isSuspended && isSponsored && gui.getBoolean(path + ".featured-glow", true)) {
             meta.setEnchantmentGlintOverride(true);
         }
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
@@ -1056,6 +1071,8 @@ public class WarpGui {
         ctx.put("%next_page%", String.valueOf(page + 2));
         ctx.put("%total_pages%", String.valueOf(totalPages));
         ctx.put("%owned_warps%", String.valueOf(ownedWarps));
+        ctx.put("%active_warps%", String.valueOf(player != null ? plugin.storage().countActiveOwned(player.getUniqueId()) : 0));
+        ctx.put("%suspended_warps%", String.valueOf(player != null ? plugin.storage().countSuspendedOwned(player.getUniqueId()) : 0));
         ctx.put("%max_warps%", rank.formattedLimit());
         ctx.put("%total_warps%", String.valueOf(totalWarps));
         ctx.put("%rank%", rank.displayName());

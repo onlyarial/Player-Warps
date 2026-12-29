@@ -123,6 +123,22 @@ public final class RankManager {
         );
     }
 
+    public RankProfile resolveOffline(it.eblcraft.playerwarps.hook.LuckPermsHook.OfflineUserData data) {
+        if (data == null) return null;
+        int fallbackPermLimit = plugin.getConfig().getInt("settings.fallback-permission-limit", 1);
+        int fallbackDescLines = plugin.getConfig().getInt("settings.max-description-lines", 4);
+        return resolveFromInputs(
+                data.hasPermission("playerwarps.admin"),
+                data.groups(),
+                data::hasPermission,
+                data.grantedPermissions(),
+                defaultProfile,
+                tiers,
+                fallbackPermLimit,
+                fallbackDescLines
+        );
+    }
+
     public static RankProfile resolveFromInputs(
             boolean isAdmin,
             Set<String> rawGroups,
