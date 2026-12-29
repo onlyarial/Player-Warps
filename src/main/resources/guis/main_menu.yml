@@ -1,23 +1,29 @@
-# PlayerWarps main GUI customization.
-# Slots start at 0.
-# 54-slot layout:
-# 0  1  2  3  4  5  6  7  8
-# 9  10 11 12 13 14 15 16 17
-# 18 19 20 21 22 23 24 25 26
-# 27 28 29 30 31 32 33 34 35
-# 36 37 38 39 40 41 42 43 44
-# 45 46 47 48 49 50 51 52 53
+# ==============================================================================
+#  Menu Principale — Player Warps (54 slot)
+#  Ispirato al design pulito di Ultimate Warps con palette EBLCraft.
+#  Layout:
+#   0  1  2  3  4  5  6  7  8
+#   9  10 11 12 13 14 15 16 17
+#   18 19 20 21 22 23 24 25 26
+#   27 28 29 30 31 32 33 34 35
+#   36 37 38 39 40 41 42 43 44
+#   45 46 47 48 49 50 51 52 53
+# ==============================================================================
 
 placeholders:
-  favorite-star: "&e★ "
+  favorite-star: "<#F5A347>★ "
+  owner-tag: " <#B8C8D4>(ᴛᴜᴏ)"
+  featured-badge: "<#C084FC>✦ ɪɴ ᴇᴠɪᴅᴇɴᴢᴀ"
+  favorite-yes: "<#F5A347>★ Sì"
+  favorite-no: "<#B8C8D4>☆ No"
+  edit-hint: "<#F5A347>▸ ꜱʜɪꜰᴛ + ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Modifica"
   no-description: ""
 
 browse:
-  title: "&8Player Warps"
+  title: "<gradient:#4FD1FF:#F5A347><b>✦ Player Warps</b></gradient>"
   size: 54
 
-  # Featured warps use slots 10-16.
-  # If a slot has no featured warp yet, the Featured Panel item below is shown.
+  # Riga superiore dedicata ai warp In Evidenza (si unisce a warp-slots se disabilitata).
   featured:
     slots:
       - 10
@@ -28,6 +34,7 @@ browse:
       - 15
       - 16
 
+  # Slot riservati ai Player Warps pubblici.
   warp-slots:
     - 19
     - 20
@@ -52,52 +59,148 @@ browse:
     - 43
 
   warp-item:
-    name: "%favorite_star%&a&l%warp%"
+    name: "%favorite_star%<#EDF4F8><b>%warp%</b>%owner_tag%"
+    featured-glow: true
     lore:
+      - "%featured_badge%"
       - "%description%"
-      - "&aOwner: &f%owner%"
-      - "&aVisits: &f%visits%"
-      - "&aWorld: &f%world%"
       - ""
-      - "&7(Left-Click to teleport)"
-      - "&7(Right-Click to favorite)"
+      - "<#B8C8D4>▸ ᴘʀᴏᴘʀɪᴇᴛᴀʀɪᴏ: %rank_badge%<#EDF4F8>%owner%"
+      - "<#B8C8D4>▸ ᴍᴏɴᴅᴏ: <#EDF4F8>%world%"
+      - "<#B8C8D4>▸ ᴠɪꜱɪᴛᴇ: <#F1DFBB>%visits%"
+      - "<#B8C8D4>▸ ᴘʀᴇꜰᴇʀɪᴛᴏ: %favorite_status%"
+      - ""
+      - "<#4FD1FF>▸ ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Teletrasportati"
+      - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Preferiti"
+      - "%edit_hint%"
+
+  featured-empty:
+    material: PURPLE_STAINED_GLASS_PANE
+    name: "<#C084FC><b>✦ Slot In Evidenza</b>"
+    lore:
+      - "<#B8C8D4>Spazio riservato ai warp"
+      - "<#B8C8D4>in evidenza del server."
+      - ""
+      - "<#C084FC>▸ <#F1DFBB>Rank Netherite"
+      - "<#52606D>/pwarp feature <nome>"
+
+  empty-slot:
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+
+  empty-state:
+    slot: 31
+    material: MAP
+    name: "<#F1DFBB><b>Nessun Player Warp trovato</b>"
+    lore:
+      - "<#B8C8D4>Al momento non ci sono warp"
+      - "<#B8C8D4>pubblici creati dai giocatori."
+      - ""
+      - "<#4FD1FF>▸ <#B8C8D4>Hai <#4FD1FF>Diamante <#B8C8D4>o <#C084FC>Netherite<#B8C8D4>?"
+      - "<#52606D>Usa /pwarp set <nome>"
+
+  empty-favorites:
+    slot: 31
+    material: NETHER_STAR
+    name: "<#F5A347><b>Nessun preferito</b>"
+    lore:
+      - "<#B8C8D4>Non hai ancora salvato nessun"
+      - "<#B8C8D4>Player Warp nei preferiti."
+      - ""
+      - "<#F5A347>▸ <#B8C8D4>Clicca col tasto destro su"
+      - "<#B8C8D4>un warp per aggiungerlo!"
+
+  tabs:
+    server:
+      slot: 3
+      material: COMPASS
+      name: "<#C084FC><b>✦ Warp del Server</b>"
+      lore:
+        - "<#B8C8D4>Esplora le destinazioni ufficiali"
+        - "<#B8C8D4>di EBLCraft disponibili per te."
+        - ""
+        - "<#C084FC>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Apri scheda"
+    players:
+      slot: 5
+      material: ENDER_PEARL
+      name: "<#4FD1FF><b>✦ Player Warps</b>"
+      lore:
+        - "<#B8C8D4>Destinazioni create dalla"
+        - "<#B8C8D4>community di EBLCraft."
+        - ""
+        - "<#4ADE80>✔ ꜱᴄʜᴇᴅᴀ ᴀᴛᴛɪᴠᴀ"
+
+  controls:
+    sort:
+      slot: 46
+      material: HOPPER
+      name: "<#4FD1FF><b>⇄ Ordina</b>"
+      lore:
+        - "<#B8C8D4>▸ ᴀᴛᴛᴜᴀʟᴇ: <#EDF4F8>%sort_mode%"
+        - ""
+        - "<#4FD1FF>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Cambia ordine"
+    favorites:
+      slot: 47
+      material: NETHER_STAR
+      name: "<#F5A347><b>★ Solo Preferiti</b>"
+      lore:
+        - "<#B8C8D4>▸ ꜰɪʟᴛʀᴏ: %favorites_state%"
+        - ""
+        - "<#F5A347>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Attiva / Disattiva"
+    manage:
+      slot: 52
+      material: EMERALD
+      name: "<#4ADE80><b>✦ I Miei Warp</b>"
+      lore:
+        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+        - "<#B8C8D4>▸ ꜱʟᴏᴛ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - ""
+        - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Gestisci i tuoi warp"
+    unlock:
+      slot: 52
+      material: GOLD_INGOT
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ Sblocca i Player Warps</b></gradient>"
+      lore:
+        - "<#B8C8D4>I Player Warps sono riservati"
+        - "<#B8C8D4>ai rank <#4FD1FF><b>Diamante</b> <#B8C8D4>e <#C084FC><b>Netherite</b><#B8C8D4>!"
+        - ""
+        - "<#F5A347>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Scopri su store.eblcraft.it"
 
   navigation:
     close:
       slot: 45
       material: BARRIER
-      name: "&c&lClose"
+      name: "<#EF4444><b>✖ Chiudi</b>"
       lore:
-        - "&7Close this menu."
+        - "<#B8C8D4>Chiudi questo menu."
     previous:
       slot: 48
-      material: RED_DYE
-      name: "&ePrevious Page"
+      material: ARROW
+      name: "<#F1DFBB><b>← Precedente</b>"
       lore:
-        - "&7Go to page &f%previous_page%&7."
+        - "<#B8C8D4>Vai a pagina <#EDF4F8>%previous_page%<#B8C8D4>."
     page:
       slot: 49
-      material: PAPER
-      name: "&ePage %page_display%"
+      material: BOOK
+      name: "<#F5A347><b>Pagina %page_display%<#52606D>/<#F1DFBB>%total_pages%</b>"
       lore:
-        - "&7Page &f%page_display% &7of &f%total_pages%&7."
+        - "<#B8C8D4>▸ ᴡᴀʀᴘ ᴛᴏᴛᴀʟɪ: <#EDF4F8>%total_warps%"
+        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
     next:
       slot: 50
-      material: GREEN_DYE
-      name: "&eNext Page"
+      material: ARROW
+      name: "<#F1DFBB><b>Successiva →</b>"
       lore:
-        - "&7Go to page &f%next_page%&7."
+        - "<#B8C8D4>Vai a pagina <#EDF4F8>%next_page%<#B8C8D4>."
 
   items:
-    border:
-      material: BLACK_STAINED_GLASS_PANE
+    accent-border:
+      material: LIGHT_BLUE_STAINED_GLASS_PANE
       name: " "
       slots:
         - 0
         - 1
         - 2
-        - 3
-        - 5
         - 6
         - 7
         - 8
@@ -109,29 +212,27 @@ browse:
         - 35
         - 36
         - 44
-        - 46
-        - 47
         - 51
-        - 52
         - 53
-    header-icon:
-      material: SUNFLOWER
-      name: "&aPlayer Warps"
+    server-tab-filler:
+      material: LIGHT_BLUE_STAINED_GLASS_PANE
+      name: " "
+      slots:
+        - 3
+    header-info:
+      material: BEACON
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ EBLCraft PlayerWarps</b></gradient>"
       lore:
-        - "&7Click a warp below to teleport."
-        - "&7Use &f/pwarp set <name> &7to create one."
+        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+        - "<#B8C8D4>▸ ɪ ᴛᴜᴏɪ ᴡᴀʀᴘ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
+        - "<#B8C8D4>▸ ᴘᴜʙʙʟɪᴄɪ: <#4FD1FF>%total_warps%"
+        - ""
+        - "<#52606D>/pwarp set <nome> • /pwarp info"
       slots:
         - 4
-    featured-panels:
-      material: PURPLE_STAINED_GLASS_PANE
-      name: "&dFeatured Panel"
-      lore:
-        - "&7Buy for &f%featured_cost%&7."
+    footer-filler:
+      material: LIGHT_BLUE_STAINED_GLASS_PANE
+      name: " "
       slots:
-        - 10
-        - 11
-        - 12
-        - 13
-        - 14
-        - 15
-        - 16
+        - 48
+        - 50

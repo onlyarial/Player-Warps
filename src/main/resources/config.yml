@@ -1,33 +1,200 @@
+# ==============================================================================
+#  PlayerWarps · EBLCraft Edition (Paper 26.3 / Java 25)
+#  Documentazione: https://github.com/EBLPlugins/Player-Warps
+# ==============================================================================
+
 settings:
-  max-warps-per-player: 3
+  # Lunghezza massima visibile (senza codici colore) del nome di un warp.
   max-warp-name-length: 32
-  max-description-lines: 8
+  # Valori di fallback usati se un permesso manuale non è legato a un rank specifico.
+  fallback-permission-limit: 1
+  max-description-lines: 4
   max-description-line-length: 80
+
+  # Impostazioni teletrasporto (sovrascrivibili per singolo rank).
   teleport-delay-seconds: 3
+  teleport-cooldown-seconds: 5
   cancel-teleport-on-move: true
+  cancel-teleport-on-damage: true
   allow-cross-world: true
+
+  # Icona predefinita alla creazione di un nuovo Player Warp.
   default-icon: "ENDER_PEARL"
+
+  # Controlli di sicurezza contro trappole/lava/vuoto.
+  safe-warp:
+    check-on-create: true
+    check-on-teleport: true
+
+  # Sezione "In Evidenza" in cima al menu dei Player Warps.
   featured-warps-enabled: true
   feature-confirmation: true
+
+  # Mostra o nasconde la descrizione del warp nella lore dei menu.
   show-descriptions-in-gui: true
 
-  # Extra commands that open the public Player Warps GUI.
-  gui-aliases:
-    - warps
-    - playerwarps
-    - pwarps
+  # Alias extra (senza argomenti) che aprono il menu principale.
+  # Lascia vuoto [] per non interferire con /warps di EssentialsX.
+  gui-aliases: []
 
-# Rename worlds in the GUI lore.
-# Example: the real world folder "world_2" will show as "Pod".
-world-naming:
-  - world: Spawn
-  - world_nether: Nether
-  - world_the_end: The End
-  - world_2: Pod
+# ==============================================================================
+#  Sistema di Rank (EBLCraft)
+#  La creazione e la gestione dei Player Warps sono riservate ai rank shoppabili.
+#  I giocatori senza rank possono comunque sfogliare la GUI, visitare i warp e
+#  usare i preferiti. Il riconoscimento avviene automaticamente tramite:
+#   1) Permesso dedicato (es. playerwarps.rank.netherite)
+#   2) Gruppo LuckPerms (primario o ereditato)
+#   3) Fallback sui gruppi Vault
+# ==============================================================================
+ranks:
+  store-url: "https://store.eblcraft.it"
 
-costs:
-  # Disabling this turns off all warp costs, including featured warp costs.
+  default:
+    display-name: "<#B8C8D4>Utente</#B8C8D4>"
+    badge: ""
+    max-warps: 0
+    teleport-delay-seconds: 3
+    teleport-cooldown-seconds: 5
+    allow-colors: false
+    allow-hex: false
+    allow-featured: false
+    allow-custom-icon: false
+    allow-description: false
+    max-description-lines: 0
+
+  tiers:
+    diamante:
+      priority: 10
+      group: "diamante"
+      permission: "playerwarps.rank.diamante"
+      display-name: "<#4FD1FF><b>Diamante</b></#4FD1FF>"
+      badge: "<#4FD1FF>◆</#4FD1FF>"
+      max-warps: 2
+      teleport-delay-seconds: 2
+      teleport-cooldown-seconds: 3
+      allow-colors: true
+      allow-hex: false
+      allow-featured: false
+      allow-custom-icon: true
+      allow-description: true
+      max-description-lines: 3
+
+    netherite:
+      priority: 20
+      group: "netherite"
+      permission: "playerwarps.rank.netherite"
+      display-name: "<gradient:#C084FC:#F5A347><b>Netherite</b></gradient>"
+      badge: "<#C084FC>✦</#C084FC>"
+      max-warps: 5
+      teleport-delay-seconds: 1
+      teleport-cooldown-seconds: 0
+      allow-colors: true
+      allow-hex: true
+      allow-featured: true
+      allow-custom-icon: true
+      allow-description: true
+      max-description-lines: 6
+
+# ==============================================================================
+#  Integrazione EssentialsX (Warp del Server)
+#  Mostra una scheda separata con i warp di EssentialsX per i quali il giocatore
+#  possiede i permessi (rispetta per-warp-permission: true / essentials.warps.<nome>).
+# ==============================================================================
+server-warps:
   enabled: true
+  require-base-permission: true
+  # Se true, il teletrasporto viene delegato a /essentials:warp <nome>
+  # (usa delay, cooldown ed eventuali costi configurati su EssentialsX).
+  teleport-via-essentials: false
+  default-icon: "LODESTONE"
+
+  # Nomi dei warp di EssentialsX da nascondere sempre nel menu.
+  hidden-warps: []
+
+  # Personalizzazione opzionale dei singoli warp di EssentialsX (chiave in minuscolo):
+  overrides: {}
+  #   spawn:
+  #     name: "<gradient:#F5A347:#F1DFBB><b>Spawn</b></gradient>"
+  #     icon: "NETHER_STAR"
+  #     order: 1
+  #     description:
+  #       - "<#B8C8D4>Il cuore pulsante di EBLCraft!"
+  #   mercato:
+  #     name: "<#4ADE80><b>Mercato</b></#4ADE80>"
+  #     icon: "EMERALD"
+  #     order: 2
+  #     description:
+  #       - "<#B8C8D4>Acquista e vendi con gli altri giocatori."
+
+# ==============================================================================
+#  Effetti animati di teletrasporto (ispirati a Ultimate Warps)
+# ==============================================================================
+teleport:
+  player-warp:
+    bossbar:
+      enabled: true
+      color: BLUE
+      style: PROGRESS
+      text: "<gradient:#4FD1FF:#F5A347><b>✦ Teletrasporto verso %warp%</b></gradient> <#B8C8D4>(%seconds%s)"
+    title:
+      enabled: true
+      countdown-title: "<gradient:#4FD1FF:#3B82F6><b>TELETRASPORTO</b></gradient>"
+      countdown-subtitle: "<#B8C8D4>Attendi <#EDF4F8><b>%seconds%s</b></#EDF4F8> • <#F1DFBB>%warp%"
+      arrived-title: "<gradient:#4FD1FF:#F5A347><b>✦ Arrivato!</b></gradient>"
+      arrived-subtitle: "<#EDF4F8>%warp%</#EDF4F8>"
+    actionbar:
+      enabled: true
+      text: "<#B8C8D4>Teletrasporto in <#F5A347><b>%seconds%s</b> <#52606D>• <#B8C8D4>Non muoverti"
+    particles:
+      enabled: true
+      color: "#4FD1FF"
+      size: 1.0
+      count: 24
+    sound:
+      enabled: true
+      tick-sound: "block.note_block.pling"
+      volume: 0.6
+      pitch: 1.25
+    arrival-sound: "entity.enderman.teleport"
+
+  server-warp:
+    bossbar:
+      enabled: true
+      color: PURPLE
+      style: PROGRESS
+      text: "<gradient:#C084FC:#F5A347><b>✦ Warp del Server: %warp%</b></gradient> <#B8C8D4>(%seconds%s)"
+    title:
+      enabled: true
+      countdown-title: "<gradient:#C084FC:#F5A347><b>WARP DEL SERVER</b></gradient>"
+      countdown-subtitle: "<#B8C8D4>Attendi <#EDF4F8><b>%seconds%s</b></#EDF4F8> • <#F1DFBB>%warp%"
+      arrived-title: "<gradient:#C084FC:#F5A347><b>✦ Arrivato!</b></gradient>"
+      arrived-subtitle: "<#EDF4F8>%warp%</#EDF4F8>"
+    actionbar:
+      enabled: true
+      text: "<#B8C8D4>Teletrasporto verso <#C084FC>%warp% <#B8C8D4>in <#F5A347><b>%seconds%s</b>"
+    particles:
+      enabled: true
+      color: "#C084FC"
+      size: 1.05
+      count: 26
+    sound:
+      enabled: true
+      tick-sound: "block.note_block.pling"
+      volume: 0.6
+      pitch: 1.15
+    arrival-sound: "entity.enderman.teleport"
+
+# Nomi visualizzati dei mondi nella lore dei menu.
+world-naming:
+  world: "Overworld"
+  world_nether: "Nether"
+  world_the_end: "End"
+
+# ==============================================================================
+#  Costi opzionali (disabilitati di default per il sistema basato sui rank)
+# ==============================================================================
+costs:
+  enabled: false
 
   create-warp:
     - material: DIAMOND
@@ -39,8 +206,6 @@ costs:
     enabled: false
     amount: 0.0
 
-  # Cost to run /pwarp feature <name>.
-  # Admins with playerwarps.admin bypass this cost.
   featured-cost:
     - material: DIAMOND
       amount: 16
@@ -51,7 +216,8 @@ costs:
     enabled: false
     amount: 0.0
 
+# Controllo aggiornamenti su EBLPlugins/Player-Warps
 update-checker:
   enabled: true
-  log-failures: true
-  github-api-url: "https://api.github.com/repos/onlyarial/Player-Warps/releases/latest"
+  log-failures: false
+  github-api-url: "https://api.github.com/repos/EBLPlugins/Player-Warps/releases/latest"
