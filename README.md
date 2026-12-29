@@ -7,8 +7,8 @@
 
   <h1>✦ PlayerWarps — EBLCraft Edition</h1>
   <p>
-    <strong>Sistema premium di Player Warps e Warp del Server (EssentialsX) per EBLCraft.</strong><br>
-    Localizzato in italiano, integrato con i rank <strong>Diamante</strong> e <strong>Netherite</strong> e aggiornato a <strong>Paper 26.3</strong> &amp; <strong>Java 25</strong>.
+    <strong>Hub unificato per Warp del Server (EssentialsX), Player Warps e Slot Sponsorizzati in BlazeCoins per EBLCraft.</strong><br>
+    Localizzato in italiano, integrato con <strong>LuckPerms</strong>, <strong>BlazeCommons3</strong> e aggiornato a <strong>Paper 26.3</strong> &amp; <strong>Java 25</strong>.
   </p>
 
   <p>
@@ -25,25 +25,46 @@
 
 Questa è la fork ufficiale mantenuta da **EBLPlugins** basata su [`onlyarial/Player-Warps`](https://github.com/onlyarial/Player-Warps), completamente riprogettata per il network **EBLCraft**:
 
-- **Supporto nativo Paper 26.3 &amp; Java 25** — API Adventure 5.2 / MiniMessage senza `ChatColor` deprecati, `PlayerProfile` asincroni per le teste custom e Gradle 9.9.4.
-- **Sistema Rank EBLCraft** — Tutti i giocatori possono sfogliare i menu, visitare i warp e usare i preferiti; creazione, personalizzazione ed evidenza sono riservate ai rank **Diamante** e **Netherite** (riconosciuti via **LuckPerms**, fallback **Vault** o permessi diretti).
-- **Integrazione EssentialsX (Warp del Server)** — Scheda dedicata e visivamente separata con i soli warp ufficiali di EssentialsX per cui il giocatore possiede i permessi (`per-warp-permission` supportato automaticamente).
-- **GUI Premium Multi-Menu** — Design pulito e moderno ispirato a *Ultimate Warps* con etichette in *Small Caps*, palette EBLCraft, ordinamento dinamico, filtro preferiti, editor visuale completo e conferma di eliminazione.
-- **Teletrasporto Animato** — BossBar progressiva, Title/Subtitle, ActionBar, vortice di particelle ed effetti sonori configurabili separatamente per Player Warps e Warp del Server, con annullamento su movimento o danno.
-- **Traduzione Italiana Completa** — Messaggi, GUI, aiuto cliccabile, config e documentazione in italiano, mantenendo `/pwarp` e i subcomandi inglesi standard affiancati da alias italiani.
-- **Sicurezza e Performance** — Protezione anti-trappola (`SafeLocation`), sanitizzazione dei tag Adventure per impedire exploit (`<click>`, `<hover>`, `<obf>`), protezione contro il consumo di item custom nei costi, salvataggi YAML asincroni con flush su arresto e blocco del drag nelle GUI.
+- **Warp del Server come schermata iniziale** — `/pwarp` apre subito i **Warp del Server (EssentialsX)** filtrati in base ai permessi; l'header in alto permette di passare istantaneamente alla scheda secondaria **Player Warps** (28 slot, ordinati di default per **Più visitati**).
+- **Slot Sponsorizzati a tempo in BlazeCoins (`BlazeCommons3`)** — Nell'ultima riga della schermata iniziale (`37–43`, 7 slot di default espandibili a 14 da YAML) i giocatori possono sponsorizzare un proprio Player Warp per una durata configurabile (default `7 giorni` / `250 BlazeCoins`), con **doppia conferma di sicurezza** (pulsanti invertiti tra Passo 1 e Passo 2), transazioni asincrone, rimborso automatico in caso di race condition e interruttore rapido `sponsored.enabled: false`.
+- **Sistema Rank EBLCraft completamente configurabile** — Tutti possono visitare i warp permessi, usare preferiti e ordinare; la creazione e la gestione dei Player Warps sono riservate ai rank configurabili in `config.yml` (di default **Diamante** e **Netherite**, rilevati via **LuckPerms**, fallback **Vault** o permessi diretti).
+- **Supporto nativo Paper 26.3 &amp; Java 25** — API Adventure 5.2 / MiniMessage senza `ChatColor` deprecati, `PlayerProfile` asincroni per teste custom e Gradle 9.9.4.
+- **Sicurezza e Performance** — Verifica permessi sia in click GUI sia prima di `teleportAsync`, protezione anti-trappola (`SafeLocation`), sanitizzazione dei tag Adventure (`<click>`, `<hover>`, `<obf>`), protezione contro il consumo di item custom nei costi opzionali, salvataggi YAML asincroni con purge automatico delle sponsorizzazioni scadute ogni 60s.
+
+---
+
+## ⭐ Slot Sponsorizzati (BlazeCommons3 / BlazeCoins)
+
+Gli slot sponsorizzati offrono visibilità immediata nella schermata iniziale di `/pwarp` senza introdurre vantaggi Pay-to-Win:
+
+- **Posizione e capienza**: riga finale (`37–43`, **7 slot**) del menu *Warp del Server*. Per espandere a **14 slot (2 righe)** basta spostare gli slot `28..34` da `warp-slots` a `sponsored.slots` in `guis/server_warps_menu.yml`.
+- **Disattivazione rapida**: imposta `sponsored.enabled: false` in `config.yml` (gli slot tornano automaticamente a disposizione dei Warp del Server portandoli a 28 per pagina!).
+- **Doppia conferma anti-errore**:
+  1. **Passo 1/2** (`Sponsorizza — Passo 1/2`): riepilogo con importo, durata, saldo BlazeCoins attuale/finale; **Continua** a sinistra (`slot 11`), **Annulla** a destra (`slot 15`).
+  2. **Passo 2/2** (`Conferma Acquisto (2/2)`): posizioni **invertite** (**Annulla** a sinistra `11`, **CONFERMA E PAGA** a destra `15`) con ritardo minimo di `500ms` per rendere impossibile l'acquisto per doppio-click accidentale.
+- **Transazioni sicure su `BlazeCommons3`**: usa il `VendorRegistry` ufficiale (`playerwarps_sponsor`) con `executeTransaction` eseguito in task asincrono (MongoDB + PubSub) e **rimborso automatico** (`CREDIT`) se lo slot viene occupato o il warp eliminato durante l'addebito.
+
+```yml
+sponsored:
+  enabled: true
+  cost-blazecoins: 250
+  duration-hours: 168 # 7 giorni (0 = permanente)
+  max-per-player: 1
+  allow-extend: true
+  require-rank-perk: false
+  admin-free: true
+```
 
 ---
 
 ## 🏆 Sistema di Rank (EBLCraft)
 
-I privilegi sono completamente configurabili in `config.yml` sotto la sezione `ranks:`. La priorità viene risolta automaticamente dal rank più alto posseduto dal giocatore.
+I privilegi sono completamente configurabili in `config.yml` sotto la sezione `ranks:`:
 
 | Funzionalità | Utente (Default) | ◆ Diamante | ✦ Netherite | ✦ Staff (`admin`) |
 |---|:---:|:---:|:---:|:---:|
-| Aprire GUI e visitare Player Warps | ✅ | ✅ | ✅ | ✅ |
-| Warp del Server (EssentialsX con permesso) | ✅ | ✅ | ✅ | ✅ |
-| Preferiti e ordinamento | ✅ | ✅ | ✅ | ✅ |
+| Aprire Warp del Server (con permesso EssentialsX) | ✅ | ✅ | ✅ | ✅ |
+| Visitare Player Warps e usare preferiti/ordinamento | ✅ | ✅ | ✅ | ✅ |
 | **Warp creabili** | `0` | **`2`** | **`5`** | **`∞`** |
 | **Attesa teletrasporto** | `3s` | **`2s`** | **`1s`** | **`0s`** |
 | **Cooldown teletrasporto** | `5s` | **`3s`** | **`0s`** | **`0s`** |
@@ -51,13 +72,11 @@ I privilegi sono completamente configurabili in `config.yml` sotto la sezione `r
 | Descrizione warp (max righe) | ❌ | ✅ (`3`) | ✅ (`6`) | ✅ (`∞`) |
 | Codici colore classici (`&a`, `&6`, ...) | ❌ | ✅ | ✅ | ✅ |
 | Colori HEX (`&#RRGGBB`) e gradienti | ❌ | ❌ | ✅ | ✅ |
-| Warp **In Evidenza** (Featured) | ❌ | ❌ | ✅ | ✅ |
+| `allow-sponsored` (se `require-rank-perk: true`) | ❌ | ❌ | ✅ | ✅ |
 
-> **Nota**: i giocatori senza rank che provano a creare un warp o cliccano sul pulsante dorato nel menu ricevono un messaggio con link cliccabile verso **`https://store.eblcraft.it`**. Se un giocatore aveva un warp e il suo rank scade, può comunque eliminarlo tramite `/pwarp delete`.
+> Di default `sponsored.require-rank-perk: false`: qualsiasi proprietario di un Player Warp può sponsorizzarlo in BlazeCoins. Impostandolo a `true`, solo i rank con `allow-sponsored: true` (es. Netherite) possono accedere alla vetrina.
 
 ### Setup rapido con LuckPerms
-
-Il plugin rileva automaticamente i gruppi LuckPerms **`diamante`** e **`netherite`**. In alternativa (o per override mirati), puoi assegnare i permessi:
 
 ```text
 # Rank Diamante
@@ -66,36 +85,8 @@ lp group diamante permission set playerwarps.rank.diamante true
 # Rank Netherite
 lp group netherite permission set playerwarps.rank.netherite true
 
-# Esempio override limite personalizzato (prevale se maggiore del rank)
+# Esempio override limite personalizzato
 lp user NomeGiocatore permission set playerwarps.limit.10 true
-```
-
----
-
-## 🧭 Integrazione Warp del Server (EssentialsX)
-
-Se **EssentialsX** è installato e `server-warps.enabled: true`:
-
-- La riga superiore delle GUI mostra due schede navigabili con un click: **Warp del Server** (tema viola/oro) e **Player Warps** (tema ciano/arancione).
-- Il menu **Warp del Server** rispetta `per-warp-permission` di EssentialsX e mostra solo i warp per cui il giocatore possiede `essentials.warps.<nome>` (e `essentials.warp` se `require-base-permission: true`).
-- I nomi dei warp ricevono automaticamente icone coerenti (`spawn`, `mercato`/`shop`, `arena`/`pvp`, `crate`, `nether`, `end`, ecc.).
-
-Puoi nascondere o personalizzare ogni warp ufficiale in `config.yml`:
-
-```yml
-server-warps:
-  enabled: true
-  require-base-permission: true
-  teleport-via-essentials: false
-  hidden-warps:
-    - debug_area
-  overrides:
-    spawn:
-      name: "<gradient:#F5A347:#F1DFBB><b>Spawn</b></gradient>"
-      icon: "NETHER_STAR"
-      order: 1
-      description:
-        - "<#B8C8D4>Il cuore pulsante di EBLCraft!"
 ```
 
 ---
@@ -106,11 +97,12 @@ Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `
 
 | Comando | Alias Italiani | Descrizione | Accesso |
 |---|---|---|---|
-| `/pwarp` | `/pwarp lista`, `list`, `menu`, `gui` | Apre il menu principale dei Player Warps | Tutti |
-| `/pwarp server` | `ufficiali`, `official`, `essentials` | Apre la scheda Warp del Server (EssentialsX) | Tutti (con perm.) |
+| `/pwarp` | `/pwarp lista`, `list`, `menu`, `gui` | Apre la schermata iniziale (**Warp del Server + Sponsorizzati**) | Tutti |
+| `/pwarp server` | `ufficiali`, `official`, `essentials` | Apre direttamente i **Warp del Server** | Tutti (con perm.) |
+| `/pwarp players` | `player`, `giocatori` | Apre direttamente i **Player Warps** (ordinati per visite) | Tutti |
 | `/pwarp <nome>` | — | Teletrasporto diretto al Player Warp indicato | Tutti |
 | `/pwarp favorite <nome>` | `fav`, `preferito`, `preferiti` | Aggiunge o rimuove un warp dai preferiti | Tutti |
-| `/pwarp info [giocatore]` | — | Mostra rank, quota warp e privilegi sbloccati | Tutti (`[giocatore]` Staff) |
+| `/pwarp info [giocatore]` | — | Mostra rank, quota warp e saldo BlazeCoins | Tutti (`[giocatore]` Staff) |
 | `/pwarp help [pagina]` | `aiuto` | Mostra la guida cliccabile in chat | Tutti |
 | `/pwarp set <nome>` | `crea`, `imposta`, `create` | Crea un warp nella tua posizione attuale | Rank / Staff |
 | `/pwarp delete <nome>` | `elimina`, `rimuovi`, `del`, `remove` | Elimina un tuo warp | Proprietario / Staff |
@@ -120,8 +112,8 @@ Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `
 | `/pwarp desc <warp> <azione> ...` | `descrizione`, `description`, `setdesc` | Azioni: `add`/`aggiungi`, `set`/`imposta`, `remove`/`rimuovi`, `clear`/`pulisci` | Rank / Staff |
 | `/pwarp manage` | `gestisci`, `miei` | Apre il menu di gestione dei tuoi warp | Rank / Proprietario |
 | `/pwarp edit <nome>` | `modifica` | Apre l'editor visuale del warp | Proprietario / Staff |
-| `/pwarp feature <nome>` | `evidenza`, `setfeatured` | Mette un warp tra quelli in evidenza | Netherite / Staff |
-| `/pwarp unfeature <nome>` | `rimuovievidenza` | Rimuove un warp dagli slot in evidenza | Staff |
+| `/pwarp sponsor [nome] [ore]` | `sponsorizza`, `feature`, `evidenza` | Apre l'acquisto a doppia conferma in BlazeCoins (`[ore]` solo Staff) | Proprietario / Staff |
+| `/pwarp unsponsor <nome>` | `rimuovisponsor`, `unfeature` | Rimuove un warp dagli slot sponsorizzati | Staff |
 | `/pwarp reload` | `ricarica` | Ricarica config, messaggi, GUI, hook e dati | Staff |
 
 ---
@@ -131,82 +123,62 @@ Comando principale: **`/pwarp`** (alias: `/pw`, `/playerwarp`, `/playerwarps`, `
 | Permesso | Default | Descrizione |
 |---|:---:|---|
 | `playerwarps.use` | `true` | Teletrasporto ai Player Warps pubblici |
-| `playerwarps.gui` | `true` | Apertura del menu principale |
+| `playerwarps.gui` | `true` | Apertura dei menu |
 | `playerwarps.favorite` | `true` | Gestione dei warp preferiti |
-| `playerwarps.serverwarps` | `true` | Apertura della scheda Warp del Server |
+| `playerwarps.serverwarps` | `true` | Accesso alla schermata Warp del Server (EssentialsX) |
+| `playerwarps.sponsor` | `true` | Acquisto di slot sponsorizzati in BlazeCoins |
 | `playerwarps.delete` | `true` | Eliminazione dei propri warp |
-| `playerwarps.rank.diamante` | `false` | Assegna i vantaggi del rank Diamante |
-| `playerwarps.rank.netherite` | `false` | Assegna i vantaggi del rank Netherite |
+| `playerwarps.rank.diamante` | `false` | Assegna i privilegi del rank Diamante |
+| `playerwarps.rank.netherite` | `false` | Assegna i privilegi del rank Netherite |
 | `playerwarps.limit.<n>` | `false` | Imposta il limite numerico di warp (usa il valore più alto) |
 | `playerwarps.limit.unlimited` | `false` | Rimuove il limite di warp creabili |
 | `playerwarps.set` | `false` | Fallback per creare warp senza gruppo rank |
-| `playerwarps.manage` | `false` | Apertura menu di gestione senza rank |
+| `playerwarps.manage` | `false` | Apertura menu gestione senza rank |
 | `playerwarps.rename` | `false` | Rinomina warp senza rank |
 | `playerwarps.seticon` | `false` | Impostazione icona personalizzata |
 | `playerwarps.description` | `false` | Modifica descrizione del warp |
 | `playerwarps.color` | `false` | Uso codici colore classici (`&a`-`&f`) |
 | `playerwarps.hex` | `false` | Uso HEX (`&#RRGGBB`) e gradienti MiniMessage |
-| `playerwarps.feature` | `false` | Inserimento warp in evidenza |
+| `playerwarps.feature` | `false` | Sponsorizzazione quando `sponsored.require-rank-perk: true` |
 | `playerwarps.bypass.delay` | `false` | Teletrasporto istantaneo |
 | `playerwarps.bypass.cooldown` | `false` | Rimozione del cooldown |
-| `playerwarps.bypass.cost` | `false` | Esenzione dai costi opzionali (se attivi) |
+| `playerwarps.bypass.cost` | `false` | Esenzione dai costi opzionali di creazione |
 | `playerwarps.admin` | `op` | Accesso completo di amministrazione |
 
 ---
 
-## ⚙️ File di configurazione e placeholder
+## ⚙️ File di configurazione e dipendenze
 
-Tutti i file vengono generati automaticamente in `plugins/PlayerWarps/`:
-
-- `config.yml` — Impostazioni generali, rank (`ranks`), EssentialsX (`server-warps`), effetti di teletrasporto (`teleport`), nomi mondi (`world-naming`), costi opzionali (`costs`, **disabilitati di default**) e update checker.
-- `messages.yml` — Tutti i testi di chat, prompt cliccabili e pagine di aiuto in formato MiniMessage.
-- `guis/main_menu.yml` — Layout del browser Player Warps (54 slot).
-- `guis/server_warps_menu.yml` — Layout della scheda Warp del Server (54 slot).
-- `guis/manage_menu.yml` — Layout di gestione personale (54 slot).
-- `guis/edit_menu.yml` — Layout dell'editor visuale del singolo warp (36 slot).
-- `warps.yml`, `favorites.yml`, `featured.yml` — Dati persistenti (salvati in modo asincrono).
-
-### Placeholder supportati nelle GUI
-
-- **Warp**: `%warp%`, `%warp_plain%`, `%owner%`, `%owner_tag%`, `%rank_badge%`, `%world%`, `%world_raw%`, `%visits%`, `%x%`, `%y%`, `%z%`, `%description%`, `%favorite_star%`, `%favorite_status%`, `%featured_badge%`, `%edit_hint%`
-- **Menu & Giocatore**: `%page%`, `%page_display%`, `%previous_page%`, `%next_page%`, `%total_pages%`, `%owned_warps%`, `%max_warps%`, `%total_warps%`, `%rank%`, `%sort_mode%`, `%favorites_state%`, `%featured_cost%`, `%store_url%`
-
----
-
-## 🔌 Dipendenze
-
-- **Richieste**: Server **Paper 26.3+** (o fork compatibili) con **Java 25**
+### Dipendenze
+- **Richieste**: **Paper 26.3+** con **Java 25** (`folia-supported: false`)
 - **Opzionali (Soft-depend)**:
+  - **EssentialsX** — Sincronizza i Warp del Server (rispetta `per-warp-permission` / `essentials.warps.<nome>`)
+  - **BlazeCommons3** — Abilita i pagamenti e il saldo **BlazeCoins** per gli slot sponsorizzati
   - **LuckPerms** — Rilevamento automatico dei gruppi rank (primario ed ereditati)
-  - **Vault** — Economia per eventuali costi opzionali e fallback gruppi
-  - **EssentialsX** — Sincronizzazione della scheda *Warp del Server*
+  - **Vault** — Economia opzionale per costi creazione e fallback gruppi
 
-> **Folia**: non supportato (`folia-supported: false`).
+### File in `plugins/PlayerWarps/`
+- `config.yml`, `messages.yml`
+- `guis/server_warps_menu.yml` (schermata iniziale + riga Sponsorizzati)
+- `guis/main_menu.yml` (menu secondario Player Warps, 28 slot)
+- `guis/manage_menu.yml` (gestione personale)
+- `guis/edit_menu.yml` (editor visuale)
+- `warps.yml`, `favorites.yml`, `sponsored.yml` (migrazione automatica da `featured.yml` se presente)
 
 ---
 
 ## 🛠️ Compilazione e CI/CD
 
-### Build locale
-
 ```bash
 ./gradlew clean test build
 ```
 
-Il plugin compilato viene generato in:
+Output: `build/libs/PlayerWarps-2.0.0.jar`.
 
-```text
-build/libs/PlayerWarps-2.0.0.jar
-```
-
-### Flusso di sviluppo e rilascio (EBLPlugins)
-
-1. Creare un branch di feature e aprire una Pull Request verso **`DEV`** (verifica automatica su `eblcraft-ci` tramite `.github/workflows/dev.yml`).
-2. Promuovere **`DEV` → `main`** con un **merge commit** (mantenendo sempre il ramo `DEV`).
-3. `.github/workflows/release.yml` compila ed esegue i test su runner self-hosted **`eblcraft-ci`** con JDK 25 e pubblica una GitHub Release numerica contenente `PlayerWarps.jar` e `SHA256SUMS.txt` compatibile con **EBL PluginManager**.
+Flusso EBLPlugins: branch feature → PR verso **`DEV`** (`.github/workflows/dev.yml`) → merge commit su **`main`** (`.github/workflows/release.yml` su runner self-hosted `eblcraft-ci` con `PlayerWarps.jar` e `SHA256SUMS.txt`).
 
 ---
 
 <div align="center">
-  <sub>Mantenuto da <strong><a href="https://github.com/EBLPlugins">EBLPlugins</a></strong> per <strong><a href="https://eblcraft.it/">EBLCraft</a></strong> · Basato sulla fork originale di <a href="https://github.com/onlyarial/Player-Warps">onlyarial/Player-Warps</a>.</sub>
+  <sub>Mantenuto da <strong><a href="https://github.com/EBLPlugins">EBLPlugins</a></strong> per <strong><a href="https://eblcraft.it/">EBLCraft</a></strong> · Basato su <a href="https://github.com/onlyarial/Player-Warps">onlyarial/Player-Warps</a>.</sub>
 </div>

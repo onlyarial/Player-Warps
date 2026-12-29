@@ -67,6 +67,17 @@ public class TeleportListener implements Listener {
             boolean isPlayerWarp,
             String serverWarpId
     ) {
+        if (isPlayerWarp && !player.hasPermission("playerwarps.use")) {
+            Text.send(player, msg("prefix"), msg("no-permission"));
+            return;
+        }
+        if (!isPlayerWarp && serverWarpId != null
+                && (!player.hasPermission("playerwarps.serverwarps")
+                || !plugin.essentialsHook().canAccessWarp(player, serverWarpId))) {
+            Text.send(player, msg("prefix"), msg("server-warp-no-permission"));
+            return;
+        }
+
         if (!plugin.getConfig().getBoolean("settings.allow-cross-world", true)
                 && !target.getWorld().equals(player.getWorld())) {
             Text.send(player, msg("prefix"), msg("cross-world-disabled"));
@@ -178,11 +189,19 @@ public class TeleportListener implements Listener {
     ) {
         if (!player.isOnline()) return;
 
-        if (isPlayerWarp && playerWarpName != null && !plugin.storage().exists(playerWarpName)) {
-            Text.send(player, msg("prefix"), msg("warp-not-found"));
-            return;
+        if (isPlayerWarp) {
+            if (!player.hasPermission("playerwarps.use")) {
+                Text.send(player, msg("prefix"), msg("no-permission"));
+                return;
+            }
+            if (playerWarpName != null && !plugin.storage().exists(playerWarpName)) {
+                Text.send(player, msg("prefix"), msg("warp-not-found"));
+                return;
+            }
         }
-        if (!isPlayerWarp && serverWarpId != null && !plugin.essentialsHook().canAccessWarp(player, serverWarpId)) {
+        if (!isPlayerWarp && serverWarpId != null
+                && (!player.hasPermission("playerwarps.serverwarps")
+                || !plugin.essentialsHook().canAccessWarp(player, serverWarpId))) {
             Text.send(player, msg("prefix"), msg("server-warp-no-permission"));
             return;
         }

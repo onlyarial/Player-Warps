@@ -31,10 +31,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class PWarpCommand implements CommandExecutor, TabCompleter {
-    private static final long FEATURE_CONFIRM_MS = 30_000L;
-
     private final PlayerWarps plugin;
-    private final Map<UUID, PendingFeature> pendingFeatures = new HashMap<>();
 
     public PWarpCommand(PlayerWarps plugin) {
         this.plugin = plugin;
@@ -52,7 +49,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
                 Text.send(player, prefix, msg("no-permission"));
                 return true;
             }
-            plugin.warpGui().openBrowse(player, 0);
+            plugin.warpGui().openDefault(player);
             return true;
         }
 
@@ -60,6 +57,17 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "help", "aiuto" -> sendHelp(sender, label, args);
             case "list", "menu", "gui", "lista" -> {
+                if (!(sender instanceof Player player)) {
+                    Text.send(sender, prefix, msg("player-only"));
+                    return true;
+                }
+                if (!player.hasPermission("playerwarps.gui")) {
+                    Text.send(player, prefix, msg("no-permission"));
+                    return true;
+                }
+                plugin.warpGui().openDefault(player);
+            }
+            case "players", "player", "giocatori" -> {
                 if (!(sender instanceof Player player)) {
                     Text.send(sender, prefix, msg("player-only"));
                     return true;
@@ -80,8 +88,8 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             case "description", "desc", "setdesc", "descrizione" -> description(sender, args);
             case "manage", "gestisci", "miei" -> manage(sender);
             case "edit", "modifica" -> edit(sender, args);
-            case "feature", "setfeatured", "evidenza" -> feature(sender, args);
-            case "unfeature", "rimuovievidenza" -> unfeature(sender, args);
+            case "sponsor", "sponsorizza", "feature", "setfeatured", "evidenza" -> sponsor(sender, args);
+            case "unsponsor", "rimuovisponsor", "unfeature", "rimuovievidenza" -> unsponsor(sender, args);
             case "info" -> info(sender, args);
             case "reload", "ricarica" -> {
                 if (!sender.hasPermission("playerwarps.admin")) {
@@ -531,26 +539,56 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         plugin.warpGui().openEdit(player, warp);
     }
 
-    private void feature(CommandSender sender, String[] args) {
+    private void sponsor(CommandSender sender, String[] args) {
         String prefix = msg("prefix");
         if (!(sender instanceof Player player)) {
             Text.send(sender, prefix, msg("player-only"));
             return;
         }
+        if (!plugin.sponsoredEnabled()) {
+            Text.send(player, prefix, msg("sponsor-disabled"));
+            return;
+        }
         boolean isAdmin = player.hasPermission("playerwarps.admin");
-        if (!isAdmin && !plugin.rankManager().canFeature(player)) {
-            Text.send(player, prefix, msg("feature-rank-required").replace("%store_url%", plugin.rankManager().storeUrl()));
+        if (!isAdmin && !plugin.rankManager().canSponsor(player)) {
+            Text.send(player, prefix, msg("sponsor-rank-required").replace("%store_url%", plugin.rankManager().storeUrl()));
             return;
         }
-        if (!featuredEnabled()) {
-            Text.send(player, prefix, msg("feature-disabled"));
-            return;
-        }
+
         if (args.length < 2) {
-            Text.send(player, prefix, msg("usage-feature"));
+            List<PlayerWarp> owned = plugin.storage().ownedBy(player.getUniqueId());
+            if (owned.isEmpty()) {
+                Text.send(player, prefix, msg(plugin.rankManager().canCreate(player) || isAdmin ? "sponsor-no-warps" : "rank-required")
+                        .replace("%store_url%", plugin.rankManager().storeUrl()));
+                return;
+            }
+            if (owned.size() == 1) {
+                plugin.warpGui().openSponsorConfirmStep1(player, owned.get(0));
+            } else {
+                plugin.warpGui().openSponsorSelect(player);
+            }
             return;
         }
-        Optional<PlayerWarp> optional = plugin.storage().getWarp(WarpNames.join(args, 1));
+
+        // Optional admin shorthand: /pwarp sponsor <warp> <ore>
+        long overrideHours = -1L;
+        String warpQuery = WarpNames.join(args, 1);
+        if (isAdmin && args.length >= 3) {
+            try {
+                long parsed = Long.parseLong(args[args.length - 1]);
+                if (parsed >= 0L) {
+                    String candidateName = WarpNames.join(args, 1, args.length - 1);
+                    if (plugin.storage().exists(candidateName)) {
+                        overrideHours = parsed;
+                        warpQuery = candidateName;
+                    }
+                }
+            } catch (NumberFormatException ignored) {
+                // Treat last token as part of warp name
+            }
+        }
+
+        Optional<PlayerWarp> optional = plugin.storage().getWarp(warpQuery);
         if (optional.isEmpty()) {
             Text.send(player, prefix, msg("warp-not-found"));
             return;
@@ -561,56 +599,46 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        int maxSlots = plugin.mainGuiConfig().getIntegerList("browse.featured.slots").size();
-        if (maxSlots <= 0) maxSlots = 7;
-        if (plugin.featured().isFeatured(warp.name())) {
-            Text.send(player, prefix, msg("featured-already").replace("%warp%", warp.name()));
-            return;
-        }
-
-        WarpCosts.Cost featuredCost = WarpCosts.readFeaturedCost(plugin);
-        boolean chargesCost = !plugin.rankManager().canBypassCost(player)
-                && plugin.getConfig().getBoolean("costs.enabled", false)
-                && !featuredCost.isEmpty();
-        String prettyCost = WarpCosts.pretty(plugin, featuredCost);
-
-        if (chargesCost && plugin.getConfig().getBoolean("settings.feature-confirmation", true) && !hasConfirmedFeature(player, warp)) {
-            pendingFeatures.put(player.getUniqueId(), new PendingFeature(WarpNames.normalize(warp.name()), System.currentTimeMillis() + FEATURE_CONFIRM_MS));
-            Text.send(player, prefix, msg("feature-confirm")
-                    .replace("%warp%", warp.name())
-                    .replace("%warp_plain%", Text.stripFormatting(warp.name()))
-                    .replace("%cost%", prettyCost));
-            return;
-        }
-
-        if (chargesCost) {
-            WarpCosts.PaymentResult result = WarpCosts.pay(plugin, player, featuredCost);
-            if (result != WarpCosts.PaymentResult.PAID) {
-                Text.send(player, prefix, costFailureMessage(result, "featured-cost-missing").replace("%cost%", prettyCost));
+        if (overrideHours >= 0L && isAdmin) {
+            long durationMs = overrideHours == 0L ? 0L : overrideHours * 3_600_000L;
+            long now = System.currentTimeMillis();
+            it.eblcraft.playerwarps.storage.SponsoredStorage.SponsorOutcome outcome = plugin.sponsored().sponsor(
+                    warp.name(), player.getUniqueId(), player.getName(),
+                    durationMs, plugin.sponsoredSlotCount(),
+                    plugin.getConfig().getInt("sponsored.max-per-player", 1),
+                    true, true, now
+            );
+            if (outcome == it.eblcraft.playerwarps.storage.SponsoredStorage.SponsorOutcome.SLOTS_FULL) {
+                Text.send(player, prefix, msg("sponsor-slots-full"));
                 return;
             }
-            Text.send(player, prefix, msg("featured-cost-taken").replace("%cost%", prettyCost));
+            String rem = plugin.sponsored().getEntry(warp.name(), now)
+                    .map(e -> it.eblcraft.playerwarps.model.SponsoredEntry.formatRemaining(e.remainingMillis(now)))
+                    .orElse("Permanente");
+            Text.send(player, prefix, msg(outcome == it.eblcraft.playerwarps.storage.SponsoredStorage.SponsorOutcome.EXTENDED
+                    ? "sponsor-extended" : "sponsor-success")
+                    .replace("%warp%", warp.name())
+                    .replace("%remaining%", rem));
+            Text.playSound(player, "block.amethyst_block.chime", 0.8f, 1.25f);
+            return;
         }
 
-        pendingFeatures.remove(player.getUniqueId());
-        boolean added = plugin.featured().add(warp.name(), maxSlots);
-        Text.playSound(player, "block.amethyst_block.chime", 0.8f, 1.25f);
-        Text.send(player, prefix, (added ? msg("featured-set") : msg("featured-already")).replace("%warp%", warp.name()));
+        plugin.warpGui().openSponsorConfirmStep1(player, warp);
     }
 
-    private void unfeature(CommandSender sender, String[] args) {
+    private void unsponsor(CommandSender sender, String[] args) {
         String prefix = msg("prefix");
         if (!sender.hasPermission("playerwarps.admin")) {
             Text.send(sender, prefix, msg("no-permission"));
             return;
         }
         if (args.length < 2) {
-            Text.send(sender, prefix, msg("usage-unfeature"));
+            Text.send(sender, prefix, msg("usage-unsponsor"));
             return;
         }
         String name = WarpNames.join(args, 1);
-        boolean removed = plugin.featured().remove(name);
-        Text.send(sender, prefix, (removed ? msg("featured-removed") : msg("warp-not-found")).replace("%warp%", name));
+        boolean removed = plugin.sponsored().remove(name);
+        Text.send(sender, prefix, (removed ? msg("sponsor-removed") : msg("warp-not-found")).replace("%warp%", name));
     }
 
     private void info(CommandSender sender, String[] args) {
@@ -647,6 +675,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
                     .replace("%featured%", rank.allowFeatured() ? yes : no)
                     .replace("%icon%", rank.allowCustomIcon() ? yes : no)
                     .replace("%desc%", rank.allowDescription() ? yes : no)
+                    .replace("%blazecoins%", plugin.warpGui().formattedBalance(target))
                     .replace("%store_url%", plugin.rankManager().storeUrl()));
         }
     }
@@ -792,26 +821,12 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    private boolean hasConfirmedFeature(Player player, PlayerWarp warp) {
-        PendingFeature pending = pendingFeatures.get(player.getUniqueId());
-        if (pending == null) return false;
-        if (pending.expiresAt() < System.currentTimeMillis()) {
-            pendingFeatures.remove(player.getUniqueId());
-            return false;
-        }
-        return pending.normalizedWarpName().equals(WarpNames.normalize(warp.name()));
-    }
-
     private String costFailureMessage(WarpCosts.PaymentResult result, String missingMessageKey) {
         return switch (result) {
             case VAULT_UNAVAILABLE -> msg("vault-unavailable");
             case WITHDRAW_FAILED -> msg("economy-withdraw-failed");
             default -> msg(missingMessageKey);
         };
-    }
-
-    private boolean featuredEnabled() {
-        return plugin.getConfig().getBoolean("settings.featured-warps-enabled", true);
     }
 
     private String msg(String key) {
@@ -824,7 +839,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
         Player player = sender instanceof Player p ? p : null;
 
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(List.of("help", "list", "info"));
+            List<String> options = new ArrayList<>(List.of("help", "list", "players", "info"));
             if (plugin.essentialsHook().isAvailable() && sender.hasPermission("playerwarps.serverwarps")) {
                 options.add("server");
             }
@@ -837,11 +852,11 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             if (player != null && plugin.rankManager().canManage(player)) {
                 options.addAll(List.of("manage", "edit", "delete", "rename", "move", "seticon", "desc"));
             }
-            if (featuredEnabled() && player != null && (isAdmin || plugin.rankManager().canFeature(player))) {
-                options.add("feature");
+            if (plugin.sponsoredEnabled() && player != null && (isAdmin || plugin.rankManager().canSponsor(player))) {
+                options.add("sponsor");
             }
             if (isAdmin) {
-                options.addAll(List.of("unfeature", "reload"));
+                options.addAll(List.of("unsponsor", "reload"));
             }
             for (PlayerWarp warp : plugin.storage().getWarps()) {
                 options.add(Text.stripFormatting(warp.name()));
@@ -854,7 +869,7 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
             if (List.of("delete", "del", "remove", "elimina", "rimuovi",
                     "rename", "rinomina", "move", "setloc", "sposta",
                     "seticon", "icon", "icona", "edit", "modifica",
-                    "feature", "setfeatured", "evidenza").contains(sub)) {
+                    "sponsor", "sponsorizza", "feature", "setfeatured", "evidenza").contains(sub)) {
                 return filter(editableWarpNames(player, isAdmin), args[1]);
             }
             if (List.of("description", "desc", "setdesc", "descrizione").contains(sub)) {
@@ -867,8 +882,13 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
                 for (PlayerWarp warp : plugin.storage().getWarps()) all.add(Text.stripFormatting(warp.name()));
                 return filter(all, args[1]);
             }
-            if (List.of("unfeature", "rimuovievidenza").contains(sub) && isAdmin) {
-                return filter(plugin.featured().getFeatured(), args[1]);
+            if (List.of("unsponsor", "rimuovisponsor", "unfeature", "rimuovievidenza").contains(sub) && isAdmin) {
+                List<String> active = new ArrayList<>();
+                long now = System.currentTimeMillis();
+                for (it.eblcraft.playerwarps.model.SponsoredEntry e : plugin.sponsored().getActiveEntries(now)) {
+                    active.add(e.warpKey());
+                }
+                return filter(active, args[1]);
             }
             if (sub.equals("info") && isAdmin) {
                 List<String> players = new ArrayList<>();
@@ -927,5 +947,4 @@ public class PWarpCommand implements CommandExecutor, TabCompleter {
     private record RenameParts(String oldName, String newName) {}
     private record DescriptionParts(String warpName, DescriptionAction action, int lineNumber, String description) {}
     private enum DescriptionAction { ADD, SET, REMOVE, CLEAR, REPLACE }
-    private record PendingFeature(String normalizedWarpName, long expiresAt) {}
 }

@@ -5,11 +5,14 @@ import org.bukkit.inventory.InventoryHolder;
 
 public class WarpGuiHolder implements InventoryHolder {
     public enum Type {
-        BROWSE,
         SERVER_WARPS,
+        BROWSE,
         MANAGE,
         EDIT,
-        CONFIRM_DELETE
+        CONFIRM_DELETE,
+        SPONSOR_SELECT,
+        SPONSOR_CONFIRM_1,
+        SPONSOR_CONFIRM_2
     }
 
     private final Type type;
@@ -18,14 +21,16 @@ public class WarpGuiHolder implements InventoryHolder {
     private final SortMode sortMode;
     private final boolean favoritesOnly;
     private final String targetWarpName;
+    private final long openedAtMs;
 
     public WarpGuiHolder(Type type, int page, int totalPages, SortMode sortMode, boolean favoritesOnly, String targetWarpName) {
         this.type = type;
         this.page = page;
         this.totalPages = Math.max(1, totalPages);
-        this.sortMode = sortMode == null ? SortMode.DEFAULT : sortMode;
+        this.sortMode = sortMode == null ? SortMode.VISITS : sortMode;
         this.favoritesOnly = favoritesOnly;
         this.targetWarpName = targetWarpName;
+        this.openedAtMs = System.currentTimeMillis();
     }
 
     public Type type() { return type; }
@@ -34,6 +39,7 @@ public class WarpGuiHolder implements InventoryHolder {
     public SortMode sortMode() { return sortMode; }
     public boolean favoritesOnly() { return favoritesOnly; }
     public String targetWarpName() { return targetWarpName; }
+    public long openedAtMs() { return openedAtMs; }
 
     @Override
     public Inventory getInventory() { return null; }

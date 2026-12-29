@@ -151,7 +151,7 @@ public class WarpStorage {
     public void removeWarp(String name) {
         warps.remove(WarpNames.normalize(name));
         plugin.favorites().removeWarp(name);
-        plugin.featured().removeWarp(name);
+        plugin.sponsored().removeWarp(name);
         saveAsync();
     }
 
@@ -162,7 +162,7 @@ public class WarpStorage {
         warps.put(newKey, warp);
         if (!oldKey.equals(newKey)) {
             plugin.favorites().renameWarp(oldName, warp.name());
-            plugin.featured().renameWarp(oldName, warp.name());
+            plugin.sponsored().renameWarp(oldName, warp.name());
         }
         saveAsync();
     }

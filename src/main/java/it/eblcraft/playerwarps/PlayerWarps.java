@@ -2,6 +2,7 @@ package it.eblcraft.playerwarps;
 
 import it.eblcraft.playerwarps.command.PWarpCommand;
 import it.eblcraft.playerwarps.gui.WarpGui;
+import it.eblcraft.playerwarps.hook.BlazeCommonsHook;
 import it.eblcraft.playerwarps.hook.EssentialsHook;
 import it.eblcraft.playerwarps.hook.LuckPermsHook;
 import it.eblcraft.playerwarps.hook.VaultHook;
@@ -10,7 +11,7 @@ import it.eblcraft.playerwarps.listener.GuiListener;
 import it.eblcraft.playerwarps.listener.TeleportListener;
 import it.eblcraft.playerwarps.rank.RankManager;
 import it.eblcraft.playerwarps.storage.FavoriteStorage;
-import it.eblcraft.playerwarps.storage.FeaturedStorage;
+import it.eblcraft.playerwarps.storage.SponsoredStorage;
 import it.eblcraft.playerwarps.storage.WarpStorage;
 import it.eblcraft.playerwarps.update.UpdateChecker;
 import org.bukkit.command.PluginCommand;
@@ -25,22 +26,25 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 public final class PlayerWarps extends JavaPlugin {
-    private static final long AUTO_FLUSH_TICKS = 600L; // 30 seconds
+    private static final long AUTO_FLUSH_TICKS = 600L;      // 30 seconds
+    private static final long SPONSOR_PURGE_TICKS = 1200L;  // 60 seconds
 
     private LuckPermsHook luckPermsHook;
     private VaultHook vaultHook;
     private EssentialsHook essentialsHook;
+    private BlazeCommonsHook blazeCommonsHook;
     private RankManager rankManager;
 
     private WarpStorage storage;
     private FavoriteStorage favorites;
-    private FeaturedStorage featured;
+    private SponsoredStorage sponsored;
 
     private WarpGui warpGui;
     private TeleportListener teleportListener;
     private PWarpCommand commandHandler;
     private UpdateChecker updateChecker;
     private BukkitTask flushTask;
+    private BukkitTask purgeTask;
 
     private FileConfiguration mainGuiConfig;
     private FileConfiguration serverWarpsGuiConfig;
@@ -56,14 +60,15 @@ public final class PlayerWarps extends JavaPlugin {
         this.luckPermsHook = new LuckPermsHook();
         this.vaultHook = new VaultHook();
         this.essentialsHook = new EssentialsHook(this);
+        this.blazeCommonsHook = new BlazeCommonsHook(this);
         setupHooks();
 
         this.rankManager = new RankManager(this);
 
         this.favorites = new FavoriteStorage(this);
         this.favorites.load();
-        this.featured = new FeaturedStorage(this);
-        this.featured.load();
+        this.sponsored = new SponsoredStorage(this);
+        this.sponsored.load();
         this.storage = new WarpStorage(this);
         this.storage.load();
 
@@ -86,12 +91,20 @@ public final class PlayerWarps extends JavaPlugin {
         this.flushTask = getServer().getScheduler().runTaskTimer(this, () -> {
             storage.flushIfDirtyAsync();
             favorites.flushIfDirtyAsync();
-            featured.flushIfDirtyAsync();
+            sponsored.flushIfDirtyAsync();
         }, AUTO_FLUSH_TICKS, AUTO_FLUSH_TICKS);
+
+        this.purgeTask = getServer().getScheduler().runTaskTimer(this, () -> {
+            int removed = sponsored.purgeExpired(System.currentTimeMillis());
+            if (removed > 0) {
+                getLogger().info("Rimosse " + removed + " sponsorizzazioni scadute.");
+            }
+        }, SPONSOR_PURGE_TICKS, SPONSOR_PURGE_TICKS);
 
         updateChecker.checkAsync();
         getLogger().info("PlayerWarps v" + getPluginMeta().getVersion()
-                + " abilitato con " + storage.getWarps().size() + " warp.");
+                + " abilitato con " + storage.getWarps().size() + " warp e "
+                + sponsored.getActiveEntries(System.currentTimeMillis()).size() + " sponsorizzazioni attive.");
     }
 
     @Override
@@ -100,12 +113,16 @@ public final class PlayerWarps extends JavaPlugin {
             flushTask.cancel();
             flushTask = null;
         }
+        if (purgeTask != null) {
+            purgeTask.cancel();
+            purgeTask = null;
+        }
         if (teleportListener != null) {
             teleportListener.cancelAll();
         }
         if (storage != null) storage.flushIfDirtySync();
         if (favorites != null) favorites.flushIfDirtySync();
-        if (featured != null) featured.flushIfDirtySync();
+        if (sponsored != null) sponsored.flushIfDirtySync();
     }
 
     public void reloadEverything() {
@@ -118,17 +135,19 @@ public final class PlayerWarps extends JavaPlugin {
         rankManager.reload();
         storage.load();
         favorites.load();
-        featured.load();
+        sponsored.load();
     }
 
     private void setupHooks() {
         luckPermsHook.setup();
         vaultHook.setup();
         essentialsHook.setup();
+        blazeCommonsHook.setup();
 
         if (luckPermsHook.isAvailable()) getLogger().info("Integrazione LuckPerms attiva.");
         if (vaultHook.hasEconomy()) getLogger().info("Integrazione Vault Economy attiva.");
         if (essentialsHook.isAvailable()) getLogger().info("Integrazione EssentialsX Server Warps attiva.");
+        if (blazeCommonsHook.isAvailable()) getLogger().info("Integrazione BlazeCommons3 (BlazeCoins) attiva.");
     }
 
     private void reloadYamlFiles() {
@@ -170,9 +189,28 @@ public final class PlayerWarps extends JavaPlugin {
         return messagesConfig.getString("messages." + key, fallback);
     }
 
+    public boolean sponsoredEnabled() {
+        return getConfig().getBoolean("sponsored.enabled", true);
+    }
+
+    public int sponsoredSlotCount() {
+        int count = serverWarpsGuiConfig.getIntegerList("server.sponsored.slots").size();
+        return count > 0 ? count : 7;
+    }
+
+    public long sponsoredDurationMillis() {
+        long hours = Math.max(0L, getConfig().getLong("sponsored.duration-hours", 168L));
+        return hours * 3_600_000L;
+    }
+
+    public int sponsoredCostCoins() {
+        return Math.max(0, getConfig().getInt("sponsored.cost-blazecoins", 250));
+    }
+
     public LuckPermsHook luckPermsHook() { return luckPermsHook; }
     public VaultHook vaultHook() { return vaultHook; }
     public EssentialsHook essentialsHook() { return essentialsHook; }
+    public BlazeCommonsHook blazeCommonsHook() { return blazeCommonsHook; }
     public RankManager rankManager() { return rankManager; }
 
     public FileConfiguration messagesConfig() { return messagesConfig; }
@@ -183,7 +221,7 @@ public final class PlayerWarps extends JavaPlugin {
 
     public WarpStorage storage() { return storage; }
     public FavoriteStorage favorites() { return favorites; }
-    public FeaturedStorage featured() { return featured; }
+    public SponsoredStorage sponsored() { return sponsored; }
     public WarpGui warpGui() { return warpGui; }
     public TeleportListener teleportListener() { return teleportListener; }
     public PWarpCommand commandHandler() { return commandHandler; }

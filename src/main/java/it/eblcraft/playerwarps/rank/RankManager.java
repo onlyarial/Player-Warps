@@ -74,7 +74,9 @@ public final class RankManager {
                         section.getInt("teleport-cooldown-seconds", fallbackCooldown),
                         section.getBoolean("allow-colors", false),
                         section.getBoolean("allow-hex", false),
-                        section.getBoolean("allow-featured", false),
+                        section.contains("allow-sponsored")
+                                ? section.getBoolean("allow-sponsored", false)
+                                : section.getBoolean("allow-featured", false),
                         section.getBoolean("allow-custom-icon", true),
                         section.getBoolean("allow-description", true),
                         section.getInt("max-description-lines", fallbackDescLines),
@@ -280,6 +282,16 @@ public final class RankManager {
 
     public boolean canFeature(Player player) {
         return resolve(player).allowFeatured();
+    }
+
+    public boolean canSponsor(Player player) {
+        if (player == null) return false;
+        if (!plugin.getConfig().getBoolean("sponsored.enabled", true)) return false;
+        if (player.hasPermission("playerwarps.admin")) return true;
+        if (plugin.getConfig().getBoolean("sponsored.require-rank-perk", false)) {
+            return resolve(player).allowFeatured();
+        }
+        return player.hasPermission("playerwarps.sponsor");
     }
 
     public boolean canBypassCost(Player player) {

@@ -16,10 +16,13 @@ public final class WarpNames {
             "description", "desc", "setdesc", "descrizione",
             "feature", "setfeatured", "evidenza",
             "unfeature", "rimuovievidenza",
+            "sponsor", "sponsorizza",
+            "unsponsor", "rimuovisponsor",
             "list", "menu", "gui", "lista",
             "manage", "gestisci", "miei",
             "edit", "modifica",
             "server", "official", "essentials", "ufficiali",
+            "players", "player", "giocatori",
             "info",
             "reload", "ricarica"
     );

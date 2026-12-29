@@ -3,15 +3,15 @@ version: '${version}'
 main: it.eblcraft.playerwarps.PlayerWarps
 api-version: '26.3'
 authors: [EBLPlugins, OnceArial]
-description: Sistema Player Warps e Warp del Server per EBLCraft (Paper 26.3) con rank Diamante e Netherite.
+description: Sistema Warp del Server (EssentialsX), Player Warps e Slot Sponsorizzati in BlazeCoins per EBLCraft (Paper 26.3).
 website: https://github.com/EBLPlugins/Player-Warps
 folia-supported: false
-softdepend: [Vault, LuckPerms, Essentials]
+softdepend: [Vault, LuckPerms, Essentials, BlazeCommons3]
 
 commands:
   pwarp:
-    description: Comando principale per gestire e visitare i Player Warps e i Warp del Server.
-    usage: /pwarp [help|set|manage|server|<nome>]
+    description: Comando principale per Warp del Server, Player Warps e Slot Sponsorizzati.
+    usage: /pwarp [help|server|players|set|manage|sponsor|<nome>]
     aliases: [pw, playerwarp, playerwarps, pwarps]
 
 permissions:
@@ -19,13 +19,16 @@ permissions:
     description: Permette di teletrasportarsi ai Player Warps pubblici.
     default: true
   playerwarps.gui:
-    description: Permette di aprire il menu dei Player Warps.
+    description: Permette di aprire il menu dei warp.
     default: true
   playerwarps.favorite:
     description: Permette di aggiungere o rimuovere warp dai preferiti.
     default: true
   playerwarps.serverwarps:
-    description: Permette di aprire la scheda Warp del Server (EssentialsX).
+    description: Permette di aprire la schermata Warp del Server (EssentialsX).
+    default: true
+  playerwarps.sponsor:
+    description: Permette di sponsorizzare un proprio Player Warp con BlazeCoins.
     default: true
   playerwarps.delete:
     description: Permette di eliminare i propri Player Warps (anche se il rank è scaduto).
@@ -53,7 +56,7 @@ permissions:
     description: Permette di usare colori esadecimali e gradienti MiniMessage.
     default: false
   playerwarps.feature:
-    description: Permette di mettere un proprio warp in evidenza.
+    description: Permette di sponsorizzare se sponsored.require-rank-perk è attivo.
     default: false
   playerwarps.setfeatured:
     description: Alias legacy per playerwarps.feature.
@@ -76,9 +79,9 @@ permissions:
     description: Annulla il cooldown tra un teletrasporto e l'altro.
     default: false
   playerwarps.bypass.cost:
-    description: Bypassa eventuali costi di creazione o messa in evidenza.
+    description: Bypassa eventuali costi opzionali di creazione.
     default: false
 
   playerwarps.admin:
-    description: Accesso completo di amministrazione a tutti i Player Warps.
+    description: Accesso completo di amministrazione a tutti i Player Warps e slot sponsorizzati.
     default: op

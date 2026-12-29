@@ -42,7 +42,7 @@ public class AliasListener implements Listener {
                 Text.send(player, plugin.message("prefix"), plugin.message("no-permission"));
                 return;
             }
-            plugin.warpGui().openBrowse(player, 0);
+            plugin.warpGui().openDefault(player);
             return;
         }
     }

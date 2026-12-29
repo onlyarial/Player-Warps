@@ -1,19 +1,12 @@
 # ==============================================================================
-#  Menu Principale — Player Warps (54 slot)
-#  Ispirato al design pulito di Ultimate Warps con palette EBLCraft.
-#  Layout:
-#   0  1  2  3  4  5  6  7  8
-#   9  10 11 12 13 14 15 16 17
-#   18 19 20 21 22 23 24 25 26
-#   27 28 29 30 31 32 33 34 35
-#   36 37 38 39 40 41 42 43 44
-#   45 46 47 48 49 50 51 52 53
+#  Menu Secondario — Player Warps (54 slot, ordinati per Più visitati)
+#  Raggiungibile dalla scheda "Player Warps" in alto o con /pwarp players.
 # ==============================================================================
 
 placeholders:
   favorite-star: "<#F5A347>★ "
   owner-tag: " <#B8C8D4>(ᴛᴜᴏ)"
-  featured-badge: "<#C084FC>✦ ɪɴ ᴇᴠɪᴅᴇɴᴢᴀ"
+  featured-badge: "<#F5A347>✦ ꜱᴘᴏɴꜱᴏʀɪᴢᴢᴀᴛᴏ <#52606D>• <#F1DFBB>%remaining%"
   favorite-yes: "<#F5A347>★ Sì"
   favorite-no: "<#B8C8D4>☆ No"
   edit-hint: "<#F5A347>▸ ꜱʜɪꜰᴛ + ᴄʟɪᴄᴋ ꜱɪɴɪꜱᴛʀᴏ <#B8C8D4>— Modifica"
@@ -23,19 +16,15 @@ browse:
   title: "<gradient:#4FD1FF:#F5A347><b>✦ Player Warps</b></gradient>"
   size: 54
 
-  # Riga superiore dedicata ai warp In Evidenza (si unisce a warp-slots se disabilitata).
-  featured:
-    slots:
-      - 10
-      - 11
-      - 12
-      - 13
-      - 14
-      - 15
-      - 16
-
-  # Slot riservati ai Player Warps pubblici.
+  # Tutti i 28 slot centrali disponibili per i Player Warps.
   warp-slots:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
     - 19
     - 20
     - 21
@@ -74,22 +63,12 @@ browse:
       - "<#F5A347>▸ ᴄʟɪᴄᴋ ᴅᴇꜱᴛʀᴏ <#B8C8D4>— Preferiti"
       - "%edit_hint%"
 
-  featured-empty:
-    material: PURPLE_STAINED_GLASS_PANE
-    name: "<#C084FC><b>✦ Slot In Evidenza</b>"
-    lore:
-      - "<#B8C8D4>Spazio riservato ai warp"
-      - "<#B8C8D4>in evidenza del server."
-      - ""
-      - "<#C084FC>▸ <#F1DFBB>Rank Netherite"
-      - "<#52606D>/pwarp feature <nome>"
-
   empty-slot:
     material: GRAY_STAINED_GLASS_PANE
     name: " "
 
   empty-state:
-    slot: 31
+    slot: 22
     material: MAP
     name: "<#F1DFBB><b>Nessun Player Warp trovato</b>"
     lore:
@@ -100,7 +79,7 @@ browse:
       - "<#52606D>Usa /pwarp set <nome>"
 
   empty-favorites:
-    slot: 31
+    slot: 22
     material: NETHER_STAR
     name: "<#F5A347><b>Nessun preferito</b>"
     lore:
@@ -116,8 +95,8 @@ browse:
       material: COMPASS
       name: "<#C084FC><b>✦ Warp del Server</b>"
       lore:
-        - "<#B8C8D4>Esplora le destinazioni ufficiali"
-        - "<#B8C8D4>di EBLCraft disponibili per te."
+        - "<#B8C8D4>Torna alla schermata iniziale"
+        - "<#B8C8D4>con Warp Ufficiali e Sponsorizzati."
         - ""
         - "<#C084FC>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Apri scheda"
     players:
@@ -185,7 +164,7 @@ browse:
       name: "<#F5A347><b>Pagina %page_display%<#52606D>/<#F1DFBB>%total_pages%</b>"
       lore:
         - "<#B8C8D4>▸ ᴡᴀʀᴘ ᴛᴏᴛᴀʟɪ: <#EDF4F8>%total_warps%"
-        - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
+        - "<#B8C8D4>▸ ᴏʀᴅɪɴᴇ: <#4FD1FF>%sort_mode%"
     next:
       slot: 50
       material: ARROW
@@ -221,13 +200,13 @@ browse:
         - 3
     header-info:
       material: BEACON
-      name: "<gradient:#F5A347:#F1DFBB><b>✦ EBLCraft PlayerWarps</b></gradient>"
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ Player Warps</b></gradient>"
       lore:
         - "<#B8C8D4>▸ ʀᴀɴᴋ: %rank%"
         - "<#B8C8D4>▸ ɪ ᴛᴜᴏɪ ᴡᴀʀᴘ: <#EDF4F8>%owned_warps%<#52606D>/<#EDF4F8>%max_warps%"
-        - "<#B8C8D4>▸ ᴘᴜʙʙʟɪᴄɪ: <#4FD1FF>%total_warps%"
+        - "<#B8C8D4>▸ ꜱᴀʟᴅᴏ: <#F5A347>%blazecoins%"
         - ""
-        - "<#52606D>/pwarp set <nome> • /pwarp info"
+        - "<#52606D>Ordine predefinito: Più visitati"
       slots:
         - 4
     footer-filler:

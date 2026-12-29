@@ -1,8 +1,8 @@
 package it.eblcraft.playerwarps.gui;
 
 public enum SortMode {
-    DEFAULT("Predefinito"),
     VISITS("Più visitati"),
+    FAVORITES("Preferiti prima"),
     RECENT("Più recenti"),
     NAME("Alfabetico");
 

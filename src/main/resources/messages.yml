@@ -5,12 +5,12 @@ messages:
   no-permission: "<#EF4444>Non hai il permesso di eseguire questa azione."
   player-only: "<#EF4444>Solo i giocatori possono usare questo comando."
   player-not-found: "<#EF4444>Il giocatore <#F1DFBB>%player% <#EF4444>non è online."
-  reloaded: "<#4ADE80>Configurazione, messaggi, GUI e dati dei warp ricaricati con successo!"
+  reloaded: "<#4ADE80>Configurazione, messaggi, GUI, hook e dati ricaricati con successo!"
 
   # Messaggi rank e store EBLCraft
   rank-required: "<#F1DFBB>La creazione dei Player Warps è riservata ai rank <#4FD1FF><b>Diamante</b> <#F1DFBB>e <#C084FC><b>Netherite</b><#F1DFBB>! <click:open_url:'%store_url%'><hover:show_text:'<#F5A347>Clicca per aprire lo store di EBLCraft'><#F5A347><u><b>[Apri Store]</b></u></hover></click>"
   rank-perk-locked: "<#F1DFBB>Questa funzione non è inclusa nel tuo rank attuale. Scopri gli upgrade su <click:open_url:'%store_url%'><hover:show_text:'<#F5A347>Visita %store_url%'><#F5A347><u><b>store.eblcraft.it</b></u></hover></click>."
-  feature-rank-required: "<#F1DFBB>Solo il rank <#C084FC><b>Netherite</b> <#F1DFBB>(o lo Staff) può mettere un warp in evidenza! <click:open_url:'%store_url%'><hover:show_text:'<#F5A347>Scopri il rank Netherite su %store_url%'><#F5A347><u><b>[Scopri Netherite]</b></u></hover></click>"
+  sponsor-rank-required: "<#F1DFBB>Il tuo rank attuale non può sponsorizzare un warp. Scopri gli upgrade su <click:open_url:'%store_url%'><hover:show_text:'<#F5A347>Visita %store_url%'><#F5A347><u><b>[Apri Store]</b></u></hover></click>"
 
   # Utilizzo comandi
   usage-set: "<#EF4444>Uso: <#F1DFBB>/pwarp set <nome>"
@@ -22,8 +22,8 @@ messages:
   usage-favorite: "<#EF4444>Uso: <#F1DFBB>/pwarp favorite <nome>"
   usage-description: "<#EF4444>Uso: <#F1DFBB>/pwarp desc <warp> <add|set|remove|clear> [riga] [testo]"
   usage-edit: "<#EF4444>Uso: <#F1DFBB>/pwarp edit <nome>"
-  usage-feature: "<#EF4444>Uso: <#F1DFBB>/pwarp feature <nome>"
-  usage-unfeature: "<#EF4444>Uso: <#F1DFBB>/pwarp unfeature <nome>"
+  usage-sponsor: "<#EF4444>Uso: <#F1DFBB>/pwarp sponsor [nome]"
+  usage-unsponsor: "<#EF4444>Uso: <#F1DFBB>/pwarp unsponsor <nome>"
 
   # Creazione e gestione
   warp-created: "<#4ADE80>Hai creato il Player Warp <#F1DFBB>%warp%<#4ADE80>!"
@@ -38,13 +38,26 @@ messages:
   limit-reached: "<#EF4444>Hai raggiunto il limite del tuo rank %rank% <#EF4444>(<#F1DFBB>%owned%/%limit%<#EF4444>). Passa a un rank superiore su <click:open_url:'%store_url%'><#F5A347><u>store.eblcraft.it</u></click>!"
   unsafe-location: "<#EF4444>Questa posizione non è sicura (serve un blocco solido sotto i piedi e spazio libero sopra)."
 
-  # Costi opzionali
+  # Slot Sponsorizzati & BlazeCoins (BlazeCommons3)
+  sponsor-disabled: "<#EF4444>Gli slot sponsorizzati sono attualmente disabilitati."
+  sponsor-no-warps: "<#EF4444>Non hai ancora nessun Player Warp da sponsorizzare! Usa <#F1DFBB>/pwarp set <nome><#EF4444>."
+  sponsor-slots-full: "<#EF4444>Tutti gli slot sponsorizzati sono attualmente occupati. Riprova quando ne scade uno!"
+  sponsor-player-limit: "<#EF4444>Puoi avere al massimo <#F1DFBB>%max% <#EF4444>warp sponsorizzati contemporaneamente."
+  sponsor-already-active: "<#F1DFBB>%warp% è già tra gli slot sponsorizzati."
+  sponsor-wait-confirm: "<#F1DFBB>Attendi un istante prima di confermare il pagamento."
+  sponsor-processing: "<#F1DFBB>Elaborazione pagamento in <#F5A347><b>BlazeCoins</b> <#F1DFBB>in corso..."
+  sponsor-success: "<#4ADE80>Hai sponsorizzato <#F1DFBB>%warp%<#4ADE80>! Scade tra <#F5A347><b>%remaining%</b><#4ADE80>."
+  sponsor-extended: "<#4ADE80>Hai esteso la sponsorizzazione di <#F1DFBB>%warp%<#4ADE80>! Nuova scadenza tra <#F5A347><b>%remaining%</b><#4ADE80>."
+  sponsor-removed: "<#F1DFBB>%warp% è stato rimosso dagli slot sponsorizzati."
+  sponsor-refunded: "<#F1DFBB>Lo slot non è più disponibile: <#4ADE80><b>%cost% BlazeCoins</b> <#F1DFBB>sono stati rimborsati automaticamente."
+  blazecoins-unavailable: "<#EF4444>BlazeCommons3 (BlazeCoins) non è disponibile al momento."
+  blazecoins-insufficient: "<#EF4444>BlazeCoins insufficienti! Servono <#F5A347><b>%cost%</b> <#EF4444>(saldo: <#F1DFBB>%balance%<#EF4444>)."
+  blazecoins-pubsub-offline: "<#EF4444>Sistema pagamenti BlazeCoins temporaneamente offline (PubSub disconnesso)."
+  blazecoins-error: "<#EF4444>Errore durante la transazione BlazeCoins (<#F1DFBB>%error%<#EF4444>). Riprova."
+
+  # Costi opzionali di creazione
   cost-missing: "<#EF4444>Per creare un warp ti servono: <#F1DFBB>%cost%<#EF4444>."
   cost-taken: "<#4ADE80>Costo pagato: <#F1DFBB>%cost%<#4ADE80>."
-  featured-cost-missing: "<#EF4444>Per mettere un warp in evidenza ti servono: <#F1DFBB>%cost%<#EF4444>."
-  featured-cost-taken: "<#4ADE80>Costo evidenza pagato: <#F1DFBB>%cost%<#4ADE80>."
-  feature-confirm: "<#F1DFBB>Mettere in evidenza <#EDF4F8>%warp% <#F1DFBB>per <#F5A347>%cost%<#F1DFBB>? <click:run_command:'/pwarp feature %warp_plain%'><hover:show_text:'<#4ADE80>Clicca per confermare'><#4ADE80><u><b>[Conferma]</b></u></hover></click> <#B8C8D4>(entro 30s)"
-  feature-disabled: "<#EF4444>I warp in evidenza sono attualmente disabilitati."
   vault-unavailable: "<#EF4444>I costi in denaro sono attivi, ma Vault Economy non è disponibile."
   economy-withdraw-failed: "<#EF4444>Impossibile completare il pagamento economico."
 
@@ -61,7 +74,7 @@ messages:
   essentials-unavailable: "<#EF4444>I Warp del Server (EssentialsX) non sono al momento disponibili."
   server-warp-no-permission: "<#EF4444>Non hai il permesso di accedere a questo Warp del Server."
 
-  # Preferiti, icona, descrizione, evidenza
+  # Preferiti, icona, descrizione
   favorite-added: "<#4ADE80>Hai aggiunto <#F1DFBB>%warp% <#4ADE80>ai tuoi preferiti."
   favorite-removed: "<#F1DFBB>Hai rimosso <#EDF4F8>%warp% <#F1DFBB>dai tuoi preferiti."
 
@@ -77,10 +90,6 @@ messages:
   invalid-description-line: "<#EF4444>La riga non può essere vuota o superare la lunghezza massima consentita."
   invalid-description-line-number: "<#EF4444>Scegli un numero di riga compreso tra <#F1DFBB>1 <#EF4444>e <#F1DFBB>%max%<#EF4444>."
 
-  featured-set: "<#C084FC>✦ <#EDF4F8>%warp% <#4ADE80>è ora tra i warp in evidenza!"
-  featured-removed: "<#F1DFBB>%warp% è stato rimosso dai warp in evidenza."
-  featured-already: "<#F1DFBB>%warp% è già tra i warp in evidenza."
-
   # Prompt cliccabili dal menu di modifica
   edit-prompt-rename: "<#F1DFBB>Per rinominare <#EDF4F8>%warp%<#F1DFBB>, clicca qui: <click:suggest_command:'/pwarp rename %warp_plain% '><hover:show_text:'<#4FD1FF>Inserisce il comando nella chat'><#4FD1FF><u><b>[/pwarp rename]</b></u></hover></click>"
   edit-prompt-description: "<#F1DFBB>Gestisci la descrizione di <#EDF4F8>%warp%<#F1DFBB>: <click:suggest_command:'/pwarp desc %warp_plain% add '><hover:show_text:'<#4ADE80>Aggiungi una nuova riga'><#4ADE80><u><b>[+ Aggiungi]</b></u></hover></click> <#52606D>• <click:suggest_command:'/pwarp desc %warp_plain% set 1 '><hover:show_text:'<#4FD1FF>Modifica una riga'><#4FD1FF><u><b>[Modifica Riga]</b></u></hover></click> <#52606D>• <click:run_command:'/pwarp desc %warp_plain% clear'><hover:show_text:'<#EF4444>Svuota tutte le righe'><#EF4444><u><b>[Pulisci]</b></u></hover></click>"
@@ -93,10 +102,9 @@ messages:
     - "<#52606D><st>                                                </st>"
     - " <gradient:#F5A347:#F1DFBB><b>✦ Profilo PlayerWarps</b></gradient> <#52606D>• <#EDF4F8>%player%"
     - " <#B8C8D4>▸ Rank: %rank%"
-    - " <#B8C8D4>▸ Warp creati: <#EDF4F8><b>%owned%</b><#52606D>/<#EDF4F8><b>%limit%</b>"
+    - " <#B8C8D4>▸ Warp creati: <#EDF4F8><b>%owned%</b><#52606D>/<#EDF4F8><b>%limit%</b>  <#52606D>•  <#B8C8D4>Saldo: <#F5A347><b>%blazecoins%</b>"
     - " <#B8C8D4>▸ Attesa teletrasporto: <#F1DFBB>%delay% <#52606D>• <#B8C8D4>Cooldown: <#F1DFBB>%cooldown%"
-    - " <#B8C8D4>▸ Colori: %colors%  <#B8C8D4>Hex/Gradient: %hex%  <#B8C8D4>Evidenza: %featured%"
-    - " <#B8C8D4>▸ Icona custom: %icon%  <#B8C8D4>Descrizione: %desc%"
+    - " <#B8C8D4>▸ Colori: %colors%  <#B8C8D4>Hex/Gradient: %hex%  <#B8C8D4>Icona: %icon%  <#B8C8D4>Desc: %desc%"
     - "<#52606D><st>                                                </st>"
 
   # Aiuto (/pwarp help)
@@ -104,22 +112,22 @@ messages:
     page-1:
       - "<#52606D><st>                                                </st>"
       - " <gradient:#F5A347:#F1DFBB><b>✦ PlayerWarps — Guida</b></gradient> <#B8C8D4>(1/2)"
-      - " <click:run_command:'/%label%'><#4FD1FF>/%label%</click> <#52606D>— <#B8C8D4>Apri il menu dei Player Warps"
-      - " <click:run_command:'/%label% server'><#C084FC>/%label% server</click> <#52606D>— <#B8C8D4>Apri i Warp del Server (EssentialsX)"
+      - " <click:run_command:'/%label%'><#C084FC>/%label%</click> <#52606D>— <#B8C8D4>Apri i Warp del Server + Sponsorizzati"
+      - " <click:run_command:'/%label% players'><#4FD1FF>/%label% players</click> <#52606D>— <#B8C8D4>Apri il menu dei Player Warps"
       - " <click:suggest_command:'/%label% '><#4FD1FF>/%label% <nome></click> <#52606D>— <#B8C8D4>Teletrasportati a un warp"
       - " <click:suggest_command:'/%label% fav '><#4FD1FF>/%label% favorite <nome></click> <#52606D>— <#B8C8D4>Aggiungi/rimuovi dai preferiti"
-      - " <click:run_command:'/%label% info'><#4FD1FF>/%label% info</click> <#52606D>— <#B8C8D4>Vedi il tuo rank e i limiti sbloccati"
+      - " <click:run_command:'/%label% info'><#4FD1FF>/%label% info</click> <#52606D>— <#B8C8D4>Vedi rank, limiti e saldo BlazeCoins"
       - " <click:run_command:'/%label% help 2'><#F5A347>▸ Pagina successiva: <u>/%label% help 2</u></click>"
       - "<#52606D><st>                                                </st>"
     page-2:
       - "<#52606D><st>                                                </st>"
-      - " <gradient:#F5A347:#F1DFBB><b>✦ Gestione Rank — Guida</b></gradient> <#B8C8D4>(2/2)"
+      - " <gradient:#F5A347:#F1DFBB><b>✦ Gestione & Sponsor — Guida</b></gradient> <#B8C8D4>(2/2)"
       - " <click:suggest_command:'/%label% set '><#F5A347>/%label% set <nome></click> <#52606D>— <#B8C8D4>Crea un warp <#52606D>(alias: crea)"
       - " <click:suggest_command:'/%label% delete '><#F5A347>/%label% delete <nome></click> <#52606D>— <#B8C8D4>Elimina un tuo warp <#52606D>(alias: elimina)"
       - " <click:suggest_command:'/%label% rename '><#F5A347>/%label% rename <vecchio> <nuovo></click> <#52606D>— <#B8C8D4>Rinomina <#52606D>(alias: rinomina)"
       - " <click:suggest_command:'/%label% move '><#F5A347>/%label% move <nome></click> <#52606D>— <#B8C8D4>Sposta posizione <#52606D>(alias: sposta)"
       - " <click:suggest_command:'/%label% seticon '><#F5A347>/%label% seticon <nome></click> <#52606D>— <#B8C8D4>Imposta icona dalla mano <#52606D>(alias: icona)"
-      - " <click:suggest_command:'/%label% desc '><#F5A347>/%label% desc <warp> <add|set|remove|clear></click> <#52606D>— <#B8C8D4>Modifica descrizione"
-      - " <click:run_command:'/%label% manage'><#F5A347>/%label% manage</click> <#52606D>— <#B8C8D4>Apri gestione warp <#52606D>(alias: gestisci)"
-      - " <click:suggest_command:'/%label% feature '><#C084FC>/%label% feature <nome></click> <#52606D>— <#B8C8D4>Metti in evidenza <#52606D>(Netherite)"
+      - " <click:suggest_command:'/%label% desc '><#F5A347>/%label% desc <warp> <add|set|remove|clear></click> <#52606D>— <#B8C8D4>Descrizione"
+      - " <click:run_command:'/%label% manage'><#F5A347>/%label% manage</click> <#52606D>— <#B8C8D4>I tuoi warp <#52606D>(alias: gestisci)"
+      - " <click:suggest_command:'/%label% sponsor '><#F5A347>/%label% sponsor [nome]</click> <#52606D>— <#B8C8D4>Sponsorizza in BlazeCoins"
       - "<#52606D><st>                                                </st>"

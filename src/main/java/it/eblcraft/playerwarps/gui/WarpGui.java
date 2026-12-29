@@ -5,10 +5,12 @@ import com.destroystokyo.paper.profile.ProfileProperty;
 import it.eblcraft.playerwarps.PlayerWarps;
 import it.eblcraft.playerwarps.model.PlayerWarp;
 import it.eblcraft.playerwarps.model.ServerWarp;
+import it.eblcraft.playerwarps.model.SponsoredEntry;
 import it.eblcraft.playerwarps.rank.RankProfile;
+import it.eblcraft.playerwarps.storage.SponsoredStorage;
 import it.eblcraft.playerwarps.util.Text;
-import it.eblcraft.playerwarps.util.WarpCosts;
 import it.eblcraft.playerwarps.util.WarpNames;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -27,12 +29,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 public class WarpGui {
@@ -56,103 +57,15 @@ public class WarpGui {
     public NamespacedKey warpNameKey() { return warpNameKey; }
     public NamespacedKey serverWarpIdKey() { return serverWarpIdKey; }
 
-    public void openBrowse(Player player, int page) {
-        openBrowse(player, page, SortMode.DEFAULT, false);
-    }
-
-    public void openBrowse(Player player, int page, SortMode sortMode, boolean favoritesOnly) {
-        SortMode effectiveSort = sortMode == null ? SortMode.DEFAULT : sortMode;
-        List<String> favorites = plugin.favorites().favorites(player.getUniqueId());
-        Set<String> favoriteSet = new HashSet<>(favorites);
-        boolean showFeatured = featuredEnabled() && !favoritesOnly;
-
-        List<PlayerWarp> warps = new ArrayList<>(plugin.storage().getWarps());
-        if (favoritesOnly) {
-            warps.removeIf(w -> !favoriteSet.contains(WarpNames.normalize(w.name())));
-        } else if (showFeatured) {
-            Set<String> featuredSet = new HashSet<>(plugin.featured().getFeatured());
-            warps.removeIf(w -> featuredSet.contains(WarpNames.normalize(w.name())));
+    public void openDefault(Player player) {
+        String defaultMenu = plugin.getConfig().getString("settings.default-menu", "server").toLowerCase(Locale.ROOT);
+        if (defaultMenu.equals("server")
+                && plugin.essentialsHook().isAvailable()
+                && player.hasPermission("playerwarps.serverwarps")) {
+            openServerWarps(player, 0);
+            return;
         }
-
-        sortWarps(warps, favorites, effectiveSort);
-
-        FileConfiguration gui = plugin.mainGuiConfig();
-        int size = normalizeSize(gui.getInt("browse.size", 54));
-        List<Integer> featuredSlots = gui.getIntegerList("browse.featured.slots");
-        List<Integer> warpSlots = new ArrayList<>(gui.getIntegerList("browse.warp-slots"));
-        if (!showFeatured) {
-            for (int slot : featuredSlots) {
-                if (!warpSlots.contains(slot)) warpSlots.add(slot);
-            }
-            warpSlots.sort(Integer::compareTo);
-        }
-        if (warpSlots.isEmpty()) {
-            for (int i = 9; i < Math.min(45, size); i++) warpSlots.add(i);
-        }
-
-        int perPage = Math.max(1, warpSlots.size());
-        int totalPages = Math.max(1, (int) Math.ceil(warps.size() / (double) perPage));
-        int safePage = Math.max(0, Math.min(page, totalPages - 1));
-
-        String title = gui.getString("browse.title", "<gradient:#4FD1FF:#F5A347><b>✦ Player Warps</b></gradient>");
-        Inventory inv = Bukkit.createInventory(
-                new WarpGuiHolder(WarpGuiHolder.Type.BROWSE, safePage, totalPages, effectiveSort, favoritesOnly, null),
-                size,
-                Text.parseGui(title)
-        );
-
-        RankProfile rank = plugin.rankManager().resolve(player);
-        int owned = plugin.storage().countOwned(player.getUniqueId());
-        int totalWarps = plugin.storage().getWarps().size();
-        Map<String, String> ctx = baseContext(safePage, totalPages, rank, owned, totalWarps, effectiveSort, favoritesOnly);
-
-        applyDecorativeItems(inv, gui, "browse.items", ctx, showFeatured, plugin.essentialsHook().isAvailable());
-
-        if (showFeatured && !featuredSlots.isEmpty()) {
-            fillEmptySlots(inv, gui, "browse.featured-empty", featuredSlots, ctx);
-            List<String> featuredNames = plugin.featured().getFeatured();
-            for (int i = 0; i < featuredSlots.size(); i++) {
-                int slot = featuredSlots.get(i);
-                if (slot < 0 || slot >= size) continue;
-                if (i < featuredNames.size()) {
-                    Optional<PlayerWarp> warp = plugin.storage().getWarp(featuredNames.get(i));
-                    if (warp.isPresent()) {
-                        inv.setItem(slot, buildPlayerWarpItem(gui, "browse.warp-item", warp.get(), player, true, false));
-                    }
-                }
-            }
-        }
-
-        fillEmptySlots(inv, gui, "browse.empty-slot", warpSlots, ctx);
-
-        if (warps.isEmpty()) {
-            String emptyPath = favoritesOnly ? "browse.empty-favorites" : "browse.empty-state";
-            int emptySlot = gui.getInt(emptyPath + ".slot", 31);
-            if (emptySlot >= 0 && emptySlot < size) {
-                inv.setItem(emptySlot, buildConfigItem(gui, emptyPath, ctx, null, false));
-            }
-        } else {
-            int start = safePage * perPage;
-            for (int i = 0; i < warpSlots.size() && start + i < warps.size(); i++) {
-                int slot = warpSlots.get(i);
-                if (slot >= 0 && slot < size) {
-                    inv.setItem(slot, buildPlayerWarpItem(gui, "browse.warp-item", warps.get(start + i), player, false, false));
-                }
-            }
-        }
-
-        placeTabs(inv, gui, "browse.tabs", ctx, true, false);
-        placeNavigation(inv, gui, "browse.navigation", safePage, totalPages, ctx);
-
-        placeButton(inv, gui, "browse.controls.sort", ctx, "sort", effectiveSort != SortMode.DEFAULT);
-        placeButton(inv, gui, "browse.controls.favorites", ctx, "favorites_toggle", favoritesOnly);
-        if (plugin.rankManager().canManage(player)) {
-            placeButton(inv, gui, "browse.controls.manage", ctx, "open_manage", false);
-        } else {
-            placeButton(inv, gui, "browse.controls.unlock", ctx, "show_store", true);
-        }
-
-        player.openInventory(inv);
+        openBrowse(player, 0, SortMode.VISITS, false);
     }
 
     public void openServerWarps(Player player, int page) {
@@ -160,9 +73,19 @@ public class WarpGui {
         FileConfiguration gui = plugin.serverWarpsGuiConfig();
         int size = normalizeSize(gui.getInt("server.size", 54));
 
-        List<Integer> warpSlots = gui.getIntegerList("server.warp-slots");
+        boolean showSponsored = plugin.sponsoredEnabled();
+        List<Integer> sponsoredSlots = gui.getIntegerList("server.sponsored.slots");
+        List<Integer> warpSlots = new ArrayList<>(gui.getIntegerList("server.warp-slots"));
+        if (!showSponsored) {
+            for (int slot : sponsoredSlots) {
+                if (!warpSlots.contains(slot)) warpSlots.add(slot);
+            }
+            warpSlots.sort(Integer::compareTo);
+        }
         if (warpSlots.isEmpty()) {
-            for (int i = 9; i < Math.min(45, size); i++) warpSlots.add(i);
+            for (int i = 10; i < (showSponsored ? 35 : 44); i++) {
+                if (i % 9 != 0 && i % 9 != 8) warpSlots.add(i);
+            }
         }
 
         int perPage = Math.max(1, warpSlots.size());
@@ -171,16 +94,16 @@ public class WarpGui {
 
         String title = gui.getString("server.title", "<gradient:#C084FC:#F5A347><b>✦ Warp del Server</b></gradient>");
         Inventory inv = Bukkit.createInventory(
-                new WarpGuiHolder(WarpGuiHolder.Type.SERVER_WARPS, safePage, totalPages, SortMode.DEFAULT, false, null),
+                new WarpGuiHolder(WarpGuiHolder.Type.SERVER_WARPS, safePage, totalPages, SortMode.VISITS, false, null),
                 size,
                 Text.parseGui(title)
         );
 
         RankProfile rank = plugin.rankManager().resolve(player);
         int owned = plugin.storage().countOwned(player.getUniqueId());
-        Map<String, String> ctx = baseContext(safePage, totalPages, rank, owned, warps.size(), SortMode.DEFAULT, false);
+        Map<String, String> ctx = baseContext(player, safePage, totalPages, rank, owned, warps.size(), SortMode.VISITS, false);
 
-        applyDecorativeItems(inv, gui, "server.items", ctx, false, true);
+        applyDecorativeItems(inv, gui, "server.items", ctx, showSponsored, true);
         fillEmptySlots(inv, gui, "server.empty-slot", warpSlots, ctx);
 
         if (warps.isEmpty()) {
@@ -198,13 +121,124 @@ public class WarpGui {
             }
         }
 
+        if (showSponsored && !sponsoredSlots.isEmpty()) {
+            renderSponsoredRow(inv, gui, player, sponsoredSlots, ctx);
+        }
+
         placeTabs(inv, gui, "server.tabs", ctx, false, true);
         placeNavigation(inv, gui, "server.navigation", safePage, totalPages, ctx);
+
+        if (plugin.rankManager().canManage(player)) {
+            placeButton(inv, gui, "server.controls.manage", ctx, "open_manage", false);
+        } else {
+            placeButton(inv, gui, "server.controls.unlock", ctx, "show_store", true);
+        }
+
+        player.openInventory(inv);
+    }
+
+    private void renderSponsoredRow(Inventory inv, FileConfiguration gui, Player viewer, List<Integer> slots, Map<String, String> ctx) {
+        long now = System.currentTimeMillis();
+        ItemStack emptyItem = buildConfigItem(gui, "server.sponsored-empty", ctx, "sponsor_empty_slot", false);
+        for (int slot : slots) {
+            if (slot >= 0 && slot < inv.getSize()) {
+                inv.setItem(slot, emptyItem);
+            }
+        }
+
+        List<SponsoredEntry> active = plugin.sponsored().getActiveEntries(now);
+        String warpItemPath = gui.isConfigurationSection("server.sponsored-warp-item")
+                ? "server.sponsored-warp-item"
+                : "server.warp-item";
+        int idx = 0;
+        for (SponsoredEntry entry : active) {
+            if (idx >= slots.size()) break;
+            Optional<PlayerWarp> warpOpt = plugin.storage().getWarp(entry.warpKey());
+            if (warpOpt.isEmpty()) continue;
+            int slot = slots.get(idx++);
+            if (slot >= 0 && slot < inv.getSize()) {
+                inv.setItem(slot, buildPlayerWarpItem(gui, warpItemPath, warpOpt.get(), viewer, entry, now, false));
+            }
+        }
+    }
+
+    public void openBrowse(Player player, int page) {
+        openBrowse(player, page, SortMode.VISITS, false);
+    }
+
+    public void openBrowse(Player player, int page, SortMode sortMode, boolean favoritesOnly) {
+        SortMode effectiveSort = sortMode == null ? SortMode.VISITS : sortMode;
+        long now = System.currentTimeMillis();
+        List<String> favorites = plugin.favorites().favorites(player.getUniqueId());
+
+        List<PlayerWarp> warps = new ArrayList<>(plugin.storage().getWarps());
+        if (favoritesOnly) {
+            warps.removeIf(w -> !favorites.contains(WarpNames.normalize(w.name())));
+        }
+
+        sortWarps(warps, favorites, effectiveSort);
+
+        FileConfiguration gui = plugin.mainGuiConfig();
+        int size = normalizeSize(gui.getInt("browse.size", 54));
+        List<Integer> warpSlots = new ArrayList<>(gui.getIntegerList("browse.warp-slots"));
+        if (warpSlots.isEmpty()) {
+            for (int i = 10; i < 44; i++) {
+                if (i % 9 != 0 && i % 9 != 8) warpSlots.add(i);
+            }
+        }
+
+        int perPage = Math.max(1, warpSlots.size());
+        int totalPages = Math.max(1, (int) Math.ceil(warps.size() / (double) perPage));
+        int safePage = Math.max(0, Math.min(page, totalPages - 1));
+
+        String title = gui.getString("browse.title", "<gradient:#4FD1FF:#F5A347><b>✦ Player Warps</b></gradient>");
+        Inventory inv = Bukkit.createInventory(
+                new WarpGuiHolder(WarpGuiHolder.Type.BROWSE, safePage, totalPages, effectiveSort, favoritesOnly, null),
+                size,
+                Text.parseGui(title)
+        );
+
+        RankProfile rank = plugin.rankManager().resolve(player);
+        int owned = plugin.storage().countOwned(player.getUniqueId());
+        Map<String, String> ctx = baseContext(player, safePage, totalPages, rank, owned, warps.size(), effectiveSort, favoritesOnly);
+
+        applyDecorativeItems(inv, gui, "browse.items", ctx, false, plugin.essentialsHook().isAvailable());
+        fillEmptySlots(inv, gui, "browse.empty-slot", warpSlots, ctx);
+
+        if (warps.isEmpty()) {
+            String emptyPath = favoritesOnly ? "browse.empty-favorites" : "browse.empty-state";
+            int emptySlot = gui.getInt(emptyPath + ".slot", 22);
+            if (emptySlot >= 0 && emptySlot < size) {
+                inv.setItem(emptySlot, buildConfigItem(gui, emptyPath, ctx, null, false));
+            }
+        } else {
+            int start = safePage * perPage;
+            for (int i = 0; i < warpSlots.size() && start + i < warps.size(); i++) {
+                int slot = warpSlots.get(i);
+                if (slot >= 0 && slot < size) {
+                    PlayerWarp warp = warps.get(start + i);
+                    SponsoredEntry entry = plugin.sponsored().getEntry(warp.name(), now).orElse(null);
+                    inv.setItem(slot, buildPlayerWarpItem(gui, "browse.warp-item", warp, player, entry, now, false));
+                }
+            }
+        }
+
+        placeTabs(inv, gui, "browse.tabs", ctx, true, false);
+        placeNavigation(inv, gui, "browse.navigation", safePage, totalPages, ctx);
+
+        placeButton(inv, gui, "browse.controls.sort", ctx, "sort", effectiveSort != SortMode.VISITS);
+        placeButton(inv, gui, "browse.controls.favorites", ctx, "favorites_toggle", favoritesOnly);
+        if (plugin.rankManager().canManage(player)) {
+            placeButton(inv, gui, "browse.controls.manage", ctx, "open_manage", false);
+        } else {
+            placeButton(inv, gui, "browse.controls.unlock", ctx, "show_store", true);
+        }
 
         player.openInventory(inv);
     }
 
     public void openManage(Player player, int page) {
+        long now = System.currentTimeMillis();
         List<PlayerWarp> warps = new ArrayList<>(plugin.storage().ownedBy(player.getUniqueId()));
         warps.sort(Comparator.comparing(w -> Text.stripFormatting(w.name()).toLowerCase(Locale.ROOT)));
 
@@ -223,14 +257,13 @@ public class WarpGui {
 
         String title = gui.getString("manage.title", "<gradient:#F5A347:#F1DFBB><b>✦ I Miei Player Warps</b></gradient>");
         Inventory inv = Bukkit.createInventory(
-                new WarpGuiHolder(WarpGuiHolder.Type.MANAGE, safePage, totalPages, SortMode.DEFAULT, false, null),
+                new WarpGuiHolder(WarpGuiHolder.Type.MANAGE, safePage, totalPages, SortMode.VISITS, false, null),
                 size,
                 Text.parseGui(title)
         );
 
         RankProfile rank = plugin.rankManager().resolve(player);
-        int owned = warps.size();
-        Map<String, String> ctx = baseContext(safePage, totalPages, rank, owned, owned, SortMode.DEFAULT, false);
+        Map<String, String> ctx = baseContext(player, safePage, totalPages, rank, warps.size(), warps.size(), SortMode.VISITS, false);
 
         applyDecorativeItems(inv, gui, "manage.items", ctx, false, plugin.essentialsHook().isAvailable());
         fillEmptySlots(inv, gui, "manage.empty-slot", warpSlots, ctx);
@@ -245,7 +278,9 @@ public class WarpGui {
             for (int i = 0; i < warpSlots.size() && start + i < warps.size(); i++) {
                 int slot = warpSlots.get(i);
                 if (slot >= 0 && slot < size) {
-                    inv.setItem(slot, buildPlayerWarpItem(gui, "manage.warp-item", warps.get(start + i), player, false, true));
+                    PlayerWarp warp = warps.get(start + i);
+                    SponsoredEntry entry = plugin.sponsored().getEntry(warp.name(), now).orElse(null);
+                    inv.setItem(slot, buildPlayerWarpItem(gui, "manage.warp-item", warp, player, entry, now, true));
                 }
             }
         }
@@ -257,21 +292,24 @@ public class WarpGui {
     }
 
     public void openEdit(Player player, PlayerWarp warp) {
+        long now = System.currentTimeMillis();
         FileConfiguration gui = plugin.editGuiConfig();
         int size = normalizeSize(gui.getInt("edit.size", 36));
         String plainName = Text.stripFormatting(warp.name());
         String rawTitle = gui.getString("edit.title", "<#10171E>Modifica: <reset>%warp%");
         Inventory inv = Bukkit.createInventory(
-                new WarpGuiHolder(WarpGuiHolder.Type.EDIT, 0, 1, SortMode.DEFAULT, false, warp.name()),
+                new WarpGuiHolder(WarpGuiHolder.Type.EDIT, 0, 1, SortMode.VISITS, false, warp.name()),
                 size,
                 Text.parseGui(rawTitle.replace("%warp%", warp.name()).replace("%warp_plain%", plainName))
         );
 
         RankProfile rank = plugin.rankManager().resolve(player);
-        boolean isFeatured = plugin.featured().isFeatured(warp.name());
-        String featuredStatus = isFeatured ? "<#4ADE80>Attivo" : "<#B8C8D4>Non attivo";
-        String featuredCost = WarpCosts.pretty(plugin, WarpCosts.readFeaturedCost(plugin));
-        List<String> currentDesc = warp.descriptionLines();
+        SponsoredEntry entry = plugin.sponsored().getEntry(warp.name(), now).orElse(null);
+        boolean isSponsored = entry != null;
+        String remaining = isSponsored ? SponsoredEntry.formatRemaining(entry.remainingMillis(now)) : "-";
+        String sponsorStatus = isSponsored
+                ? "<#4ADE80>Attivo (" + remaining + ")"
+                : "<#B8C8D4>Non attivo";
 
         Map<String, String> ctx = new HashMap<>();
         ctx.put("%warp%", warp.name());
@@ -281,9 +319,11 @@ public class WarpGui {
         ctx.put("%y%", String.valueOf(Math.round(warp.y())));
         ctx.put("%z%", String.valueOf(Math.round(warp.z())));
         ctx.put("%visits%", String.valueOf(warp.visits()));
-        ctx.put("%featured_status%", featuredStatus);
-        ctx.put("%featured_cost%", featuredCost);
-        ctx.put("%desc_count%", String.valueOf(currentDesc.size()));
+        ctx.put("%sponsor_status%", sponsorStatus);
+        ctx.put("%sponsor_cost%", String.valueOf(plugin.sponsoredCostCoins()));
+        ctx.put("%sponsor_duration%", SponsoredEntry.formatRemaining(plugin.sponsoredDurationMillis() == 0 ? -1L : plugin.sponsoredDurationMillis()));
+        ctx.put("%blazecoins%", formattedBalance(player));
+        ctx.put("%desc_count%", String.valueOf(warp.descriptionLines().size()));
         ctx.put("%rank%", rank.displayName());
         ctx.put("%store_url%", plugin.rankManager().storeUrl());
 
@@ -291,23 +331,23 @@ public class WarpGui {
 
         int previewSlot = gui.getInt("edit.preview-slot", 4);
         if (previewSlot >= 0 && previewSlot < size) {
-            inv.setItem(previewSlot, buildPlayerWarpItem(gui, "edit.preview-item", warp, player, isFeatured, true));
+            inv.setItem(previewSlot, buildPlayerWarpItem(gui, "edit.preview-item", warp, player, entry, now, true));
         }
 
         placeButton(inv, gui, "edit.actions.move", ctx, "edit_move", false);
         placeButton(inv, gui, "edit.actions.icon", ctx, "edit_icon", false);
         placeButton(inv, gui, "edit.actions.rename", ctx, "edit_rename", false);
 
-        ItemStack descItem = buildDescriptionButton(gui, "edit.actions.description", ctx, currentDesc);
+        ItemStack descItem = buildDescriptionButton(gui, "edit.actions.description", ctx, warp.descriptionLines());
         int descSlot = gui.getInt("edit.actions.description.slot", 20);
         if (descSlot >= 0 && descSlot < size && descItem != null) {
             inv.setItem(descSlot, descItem);
         }
 
-        if (featuredEnabled()) {
-            boolean canFeature = rank.allowFeatured() || player.hasPermission("playerwarps.admin");
-            String featurePath = canFeature ? "edit.actions.feature" : "edit.actions.feature-locked";
-            placeButton(inv, gui, featurePath, ctx, canFeature ? "edit_feature" : "edit_feature_locked", isFeatured);
+        if (plugin.sponsoredEnabled()) {
+            boolean canSponsor = plugin.rankManager().canSponsor(player);
+            String sponsorPath = canSponsor ? "edit.actions.sponsor" : "edit.actions.sponsor-locked";
+            placeButton(inv, gui, sponsorPath, ctx, canSponsor ? "edit_sponsor" : "edit_sponsor_locked", isSponsored);
         }
 
         placeButton(inv, gui, "edit.actions.teleport", ctx, "edit_teleport", false);
@@ -320,7 +360,7 @@ public class WarpGui {
     public void openConfirmDelete(Player player, PlayerWarp warp) {
         int size = 27;
         Inventory inv = Bukkit.createInventory(
-                new WarpGuiHolder(WarpGuiHolder.Type.CONFIRM_DELETE, 0, 1, SortMode.DEFAULT, false, warp.name()),
+                new WarpGuiHolder(WarpGuiHolder.Type.CONFIRM_DELETE, 0, 1, SortMode.VISITS, false, warp.name()),
                 size,
                 Text.parseGui("<#EF4444><b>Elimina warp?</b>")
         );
@@ -374,12 +414,242 @@ public class WarpGui {
         player.openInventory(inv);
     }
 
+    public void openSponsorSelect(Player player) {
+        long now = System.currentTimeMillis();
+        List<PlayerWarp> owned = new ArrayList<>(plugin.storage().ownedBy(player.getUniqueId()));
+        owned.sort(Comparator.comparing(w -> Text.stripFormatting(w.name()).toLowerCase(Locale.ROOT)));
+
+        int size = 27;
+        Inventory inv = Bukkit.createInventory(
+                new WarpGuiHolder(WarpGuiHolder.Type.SPONSOR_SELECT, 0, 1, SortMode.VISITS, false, null),
+                size,
+                Text.parseGui("<gradient:#F5A347:#C084FC><b>✦ Scegli Warp da Sponsorizzare</b></gradient>")
+        );
+
+        ItemStack border = simpleItem(Material.ORANGE_STAINED_GLASS_PANE, " ", List.of(), null, false);
+        ItemStack filler = simpleItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of(), null, false);
+        for (int i = 0; i < size; i++) {
+            inv.setItem(i, (i < 9 || i >= 18) ? border : filler);
+        }
+
+        int cost = plugin.sponsoredCostCoins();
+        String duration = SponsoredEntry.formatRemaining(plugin.sponsoredDurationMillis() == 0 ? -1L : plugin.sponsoredDurationMillis());
+        inv.setItem(4, simpleItem(
+                Material.NETHER_STAR,
+                "<#F5A347><b>✦ Slot Sponsorizzato</b>",
+                List.of(
+                        "<#B8C8D4>▸ " + Text.smallCaps("costo") + ": <#F5A347><b>" + cost + " BlazeCoins</b>",
+                        "<#B8C8D4>▸ " + Text.smallCaps("durata") + ": <#EDF4F8>" + duration,
+                        "<#B8C8D4>▸ " + Text.smallCaps("saldo") + ": <#F1DFBB>" + formattedBalance(player),
+                        "",
+                        "<#B8C8D4>Seleziona uno dei tuoi warp qui sotto."
+                ),
+                null,
+                false
+        ));
+
+        int[] pickSlots = {10, 11, 12, 13, 14, 15, 16};
+        for (int i = 0; i < owned.size() && i < pickSlots.length; i++) {
+            PlayerWarp warp = owned.get(i);
+            SponsoredEntry active = plugin.sponsored().getEntry(warp.name(), now).orElse(null);
+            ItemStack item = new ItemStack(warp.icon());
+            applyHead(item, warp.headOwnerUuid(), warp.headOwner(), warp.headTexture());
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                meta.displayName(Text.parseGui("<#F5A347><b>" + warp.name() + "</b>"));
+                List<Component> lore = new ArrayList<>();
+                lore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("mondo") + ": <#EDF4F8>" + worldDisplayName(warp.worldName())));
+                lore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("visite") + ": <#F1DFBB>" + warp.visits()));
+                if (active != null) {
+                    lore.add(Text.parseGui("<#C084FC>✦ " + Text.smallCaps("attivo") + " (" + SponsoredEntry.formatRemaining(active.remainingMillis(now)) + ")"));
+                    lore.add(Text.parseGui(""));
+                    lore.add(Text.parseGui("<#F5A347>▸ " + Text.smallCaps("clicca") + " <#B8C8D4>— Estendi durata"));
+                    meta.setEnchantmentGlintOverride(true);
+                } else {
+                    lore.add(Text.parseGui(""));
+                    lore.add(Text.parseGui("<#4ADE80>▸ " + Text.smallCaps("clicca") + " <#B8C8D4>— Seleziona"));
+                }
+                meta.lore(lore);
+                meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+                meta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING, "sponsor_pick");
+                meta.getPersistentDataContainer().set(warpNameKey, PersistentDataType.STRING, warp.name());
+                item.setItemMeta(meta);
+            }
+            inv.setItem(pickSlots[i], item);
+        }
+
+        inv.setItem(18, simpleItem(Material.ARROW, "<#F1DFBB><b>← Indietro</b>",
+                List.of("<#B8C8D4>Torna al menu principale."), "sponsor_cancel", false));
+        inv.setItem(26, simpleItem(Material.BARRIER, "<#EF4444><b>✖ Chiudi</b>",
+                List.of("<#B8C8D4>Chiudi questo menu."), "close", false));
+
+        player.openInventory(inv);
+    }
+
+    public void openSponsorConfirmStep1(Player player, PlayerWarp warp) {
+        long now = System.currentTimeMillis();
+        int size = 27;
+        Inventory inv = Bukkit.createInventory(
+                new WarpGuiHolder(WarpGuiHolder.Type.SPONSOR_CONFIRM_1, 0, 1, SortMode.VISITS, false, warp.name()),
+                size,
+                Text.parseGui("<#F5A347><b>Sponsorizza — Passo 1/2</b>")
+        );
+
+        ItemStack border = simpleItem(Material.ORANGE_STAINED_GLASS_PANE, " ", List.of(), null, false);
+        ItemStack filler = simpleItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of(), null, false);
+        for (int i = 0; i < size; i++) {
+            inv.setItem(i, (i < 9 || i >= 18) ? border : filler);
+        }
+
+        boolean adminFree = player.hasPermission("playerwarps.admin") && plugin.getConfig().getBoolean("sponsored.admin-free", true);
+        int cost = adminFree ? 0 : plugin.sponsoredCostCoins();
+        long durationMs = plugin.sponsoredDurationMillis();
+        String durationStr = SponsoredEntry.formatRemaining(durationMs == 0 ? -1L : durationMs);
+        SponsoredEntry existing = plugin.sponsored().getEntry(warp.name(), now).orElse(null);
+        boolean isExtend = existing != null;
+
+        OptionalInt balanceOpt = plugin.blazeCommonsHook().getBalance(player.getUniqueId());
+        String balanceText;
+        String afterText;
+        if (adminFree) {
+            balanceText = "<#4ADE80>Staff (Gratis)";
+            afterText = "<#4ADE80>0 BlazeCoins addebitati";
+        } else if (!plugin.blazeCommonsHook().isAvailable()) {
+            balanceText = "<#EF4444>BlazeCommons3 offline";
+            afterText = "<#EF4444>Acquisto non disponibile";
+        } else if (balanceOpt.isEmpty()) {
+            balanceText = "<#EF4444>Saldo non disponibile";
+            afterText = "<#EF4444>Riprova tra poco";
+        } else {
+            int bal = balanceOpt.getAsInt();
+            int after = bal - cost;
+            balanceText = "<#F1DFBB>" + bal + " BlazeCoins";
+            afterText = after >= 0 ? "<#4ADE80>" + after + " BlazeCoins" : "<#EF4444>Insufficienti (" + after + ")";
+        }
+
+        List<Component> summaryLore = new ArrayList<>();
+        summaryLore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("tipo") + ": " + (isExtend ? "<#C084FC>Estensione durata" : "<#4FD1FF>Nuovo slot sponsorizzato")));
+        summaryLore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("costo") + ": <#F5A347><b>" + (adminFree ? "GRATIS" : cost + " BlazeCoins") + "</b>"));
+        summaryLore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("durata") + ": <#EDF4F8>" + durationStr));
+        summaryLore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("saldo attuale") + ": " + balanceText));
+        summaryLore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("saldo finale") + ": " + afterText));
+        if (isExtend) {
+            summaryLore.add(Text.parseGui("<#B8C8D4>▸ " + Text.smallCaps("scadenza attuale") + ": <#C084FC>" + SponsoredEntry.formatRemaining(existing.remainingMillis(now))));
+        }
+        summaryLore.add(Text.parseGui(""));
+        summaryLore.add(Text.parseGui("<#F1DFBB>Dopo questo passaggio ti verrà"));
+        summaryLore.add(Text.parseGui("<#F1DFBB>chiesta una seconda conferma."));
+
+        ItemStack summary = new ItemStack(warp.icon());
+        applyHead(summary, warp.headOwnerUuid(), warp.headOwner(), warp.headTexture());
+        ItemMeta meta = summary.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Text.parseGui("<#F5A347><b>" + warp.name() + "</b>"));
+            meta.lore(summaryLore);
+            meta.setEnchantmentGlintOverride(true);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            summary.setItemMeta(meta);
+        }
+        inv.setItem(13, summary);
+
+        inv.setItem(11, simpleItem(
+                Material.YELLOW_CONCRETE,
+                "<#FACC15><b>➜ Continua (Passo 1/2)</b>",
+                List.of(
+                        "<#B8C8D4>Controlla i dettagli a destra",
+                        "<#B8C8D4>e passa alla conferma finale.",
+                        "",
+                        "<#FACC15>▸ " + Text.smallCaps("nessun addebito ora")
+                ),
+                "sponsor_step1_confirm",
+                false
+        ));
+
+        inv.setItem(15, simpleItem(
+                Material.RED_CONCRETE,
+                "<#EF4444><b>✖ Annulla</b>",
+                List.of(
+                        "<#B8C8D4>Annulla e torna indietro.",
+                        "",
+                        "<#F1DFBB>▸ " + Text.smallCaps("clicca per uscire")
+                ),
+                "sponsor_cancel",
+                false
+        ));
+
+        player.openInventory(inv);
+    }
+
+    public void openSponsorConfirmStep2(Player player, PlayerWarp warp) {
+        int size = 27;
+        Inventory inv = Bukkit.createInventory(
+                new WarpGuiHolder(WarpGuiHolder.Type.SPONSOR_CONFIRM_2, 0, 1, SortMode.VISITS, false, warp.name()),
+                size,
+                Text.parseGui("<#4ADE80><b>Conferma Acquisto (2/2)</b>")
+        );
+
+        ItemStack border = simpleItem(Material.LIME_STAINED_GLASS_PANE, " ", List.of(), null, false);
+        ItemStack filler = simpleItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of(), null, false);
+        for (int i = 0; i < size; i++) {
+            inv.setItem(i, (i < 9 || i >= 18) ? border : filler);
+        }
+
+        boolean adminFree = player.hasPermission("playerwarps.admin") && plugin.getConfig().getBoolean("sponsored.admin-free", true);
+        int cost = adminFree ? 0 : plugin.sponsoredCostCoins();
+        long durationMs = plugin.sponsoredDurationMillis();
+        String durationStr = SponsoredEntry.formatRemaining(durationMs == 0 ? -1L : durationMs);
+
+        // Intentionally swap sides relative to Step 1 so an accidental double-click cancels instead of paying.
+        inv.setItem(11, simpleItem(
+                Material.RED_CONCRETE,
+                "<#EF4444><b>✖ Annulla</b>",
+                List.of(
+                        "<#B8C8D4>Nessun BlazeCoin verrà scalato.",
+                        "",
+                        "<#F1DFBB>▸ " + Text.smallCaps("clicca per annullare")
+                ),
+                "sponsor_cancel",
+                false
+        ));
+
+        inv.setItem(13, simpleItem(
+                Material.GOLD_INGOT,
+                "<gradient:#F5A347:#F1DFBB><b>⚠ Conferma Finale</b></gradient>",
+                List.of(
+                        "<#B8C8D4>▸ " + Text.smallCaps("warp") + ": <#EDF4F8>" + warp.name(),
+                        "<#B8C8D4>▸ " + Text.smallCaps("importo") + ": <#F5A347><b>" + (adminFree ? "GRATIS (Staff)" : cost + " BlazeCoins") + "</b>",
+                        "<#B8C8D4>▸ " + Text.smallCaps("durata") + ": <#EDF4F8>" + durationStr,
+                        "",
+                        "<#EF4444>L'acquisto in BlazeCoins non è",
+                        "<#EF4444>rimborsabile (salvo errori tecnici)."
+                ),
+                null,
+                true
+        ));
+
+        inv.setItem(15, simpleItem(
+                Material.LIME_CONCRETE,
+                "<#4ADE80><b>✔ CONFERMA E PAGA</b>",
+                List.of(
+                        "<#B8C8D4>Addebita <#F5A347><b>" + (adminFree ? "0" : cost) + " BlazeCoins</b>",
+                        "<#B8C8D4>e attiva subito la sponsorizzazione!",
+                        "",
+                        "<#4ADE80>▸ " + Text.smallCaps("clicca per acquistare")
+                ),
+                "sponsor_step2_pay",
+                true
+        ));
+
+        player.openInventory(inv);
+    }
+
     private ItemStack buildPlayerWarpItem(
             FileConfiguration gui,
             String path,
             PlayerWarp warp,
             Player viewer,
-            boolean isFeatured,
+            SponsoredEntry sponsoredEntry,
+            long nowMs,
             boolean manageView
     ) {
         ItemStack item = new ItemStack(warp.icon());
@@ -388,13 +658,17 @@ public class WarpGui {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
+        boolean isSponsored = sponsoredEntry != null;
         boolean isOwner = viewer != null && warp.ownerUuid().equals(viewer.getUniqueId());
         boolean isAdmin = viewer != null && viewer.hasPermission("playerwarps.admin");
         boolean favorite = viewer != null && plugin.favorites().isFavorite(viewer.getUniqueId(), warp.name());
 
         String star = favorite ? gui.getString("placeholders.favorite-star", "<#F5A347>★ ") : "";
-        String ownerTag = isOwner ? gui.getString("placeholders.owner-tag", " <#B8C8D4>(" + Text.smallCaps("tuo") + ")") : "";
-        String featuredBadge = isFeatured ? gui.getString("placeholders.featured-badge", "<#C084FC>✦ " + Text.smallCaps("in evidenza")) : "";
+        String ownerTag = isOwner ? gui.getString("placeholders.owner-tag", " <#B8C8D4>(ᴛᴜᴏ)") : "";
+        String remaining = isSponsored ? SponsoredEntry.formatRemaining(sponsoredEntry.remainingMillis(nowMs)) : "";
+        String sponsoredBadge = isSponsored
+                ? gui.getString("placeholders.featured-badge", "<#F5A347>✦ ꜱᴘᴏɴꜱᴏʀɪᴢᴢᴀᴛᴏ <#52606D>• <#F1DFBB>%remaining%").replace("%remaining%", remaining)
+                : "";
         String favStatus = favorite
                 ? gui.getString("placeholders.favorite-yes", "<#F5A347>★ Sì")
                 : gui.getString("placeholders.favorite-no", "<#B8C8D4>☆ No");
@@ -411,7 +685,8 @@ public class WarpGui {
         placeholders.put("%world_raw%", warp.worldName());
         placeholders.put("%visits%", String.valueOf(warp.visits()));
         placeholders.put("%favorite_status%", favStatus);
-        placeholders.put("%featured_badge%", featuredBadge);
+        placeholders.put("%featured_badge%", sponsoredBadge);
+        placeholders.put("%remaining%", remaining);
         placeholders.put("%x%", String.valueOf(Math.round(warp.x())));
         placeholders.put("%y%", String.valueOf(Math.round(warp.y())));
         placeholders.put("%z%", String.valueOf(Math.round(warp.z())));
@@ -421,15 +696,20 @@ public class WarpGui {
 
         List<String> templateLore = gui.getStringList(path + ".lore");
         if (templateLore.isEmpty()) {
-            templateLore = List.of("%description%", "<#B8C8D4>▸ " + Text.smallCaps("proprietario") + ": <#EDF4F8>%owner%", "<#B8C8D4>▸ " + Text.smallCaps("visite") + ": <#EDF4F8>%visits%");
+            templateLore = List.of(
+                    "%featured_badge%",
+                    "%description%",
+                    "<#B8C8D4>▸ " + Text.smallCaps("proprietario") + ": <#EDF4F8>%owner%",
+                    "<#B8C8D4>▸ " + Text.smallCaps("visite") + ": <#EDF4F8>%visits%"
+            );
         }
 
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        List<Component> lore = new ArrayList<>();
         boolean showDesc = plugin.getConfig().getBoolean("settings.show-descriptions-in-gui", true);
         String noDesc = gui.getString("placeholders.no-description", "");
 
         for (String line : templateLore) {
-            if (line.contains("%featured_badge%") && !isFeatured) continue;
+            if (line.contains("%featured_badge%") && !isSponsored) continue;
             if (line.contains("%edit_hint%")) {
                 if (!manageView && (isOwner || isAdmin)) {
                     String hint = gui.getString("placeholders.edit-hint", "<#F5A347>▸ " + Text.smallCaps("shift + click sinistro") + " <#B8C8D4>— Modifica");
@@ -455,7 +735,7 @@ public class WarpGui {
         }
 
         meta.lore(lore);
-        if (isFeatured && gui.getBoolean(path + ".featured-glow", true)) {
+        if (isSponsored && gui.getBoolean(path + ".featured-glow", true)) {
             meta.setEnchantmentGlintOverride(true);
         }
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
@@ -482,7 +762,7 @@ public class WarpGui {
         String rawName = gui.getString(path + ".name", "<#C084FC><b>%warp%</b>");
         meta.displayName(Text.parseGui(applyPlaceholders(rawName, placeholders)));
 
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        List<Component> lore = new ArrayList<>();
         for (String line : gui.getStringList(path + ".lore")) {
             if (line.contains("%description%")) {
                 if (warp.descriptionLines().isEmpty()) continue;
@@ -509,7 +789,7 @@ public class WarpGui {
         if (meta == null) return item;
 
         meta.displayName(Text.parseGui(applyPlaceholders(gui.getString(path + ".name", "<#4FD1FF><b>Descrizione</b>"), ctx)));
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        List<Component> lore = new ArrayList<>();
         for (String line : gui.getStringList(path + ".lore")) {
             if (line.contains("%current_description%")) {
                 if (currentDesc.isEmpty()) {
@@ -561,14 +841,14 @@ public class WarpGui {
             FileConfiguration gui,
             String path,
             Map<String, String> ctx,
-            boolean showFeatured,
+            boolean showSponsored,
             boolean showServerTab
     ) {
         ConfigurationSection section = gui.getConfigurationSection(path);
         if (section == null) return;
 
         for (String key : section.getKeys(false)) {
-            if (key.equalsIgnoreCase("featured-panels") && !showFeatured) continue;
+            if (key.equalsIgnoreCase("sponsored-panels") && !showSponsored) continue;
             if (key.equalsIgnoreCase("server-tab-filler") && showServerTab) continue;
             String itemPath = path + "." + key;
             ItemStack item = buildConfigItem(gui, itemPath, ctx, null, gui.getBoolean(itemPath + ".glow", false));
@@ -607,16 +887,14 @@ public class WarpGui {
         meta.displayName(Text.parseGui(applyPlaceholders(gui.getString(path + ".name", " "), ctx)));
         List<String> rawLore = gui.getStringList(path + ".lore");
         if (!rawLore.isEmpty()) {
-            List<net.kyori.adventure.text.Component> lore = new ArrayList<>(rawLore.size());
+            List<Component> lore = new ArrayList<>(rawLore.size());
             for (String line : rawLore) {
                 lore.add(Text.parseGui(applyPlaceholders(line, ctx)));
             }
             meta.lore(lore);
         }
 
-        if (glow) {
-            meta.setEnchantmentGlintOverride(true);
-        }
+        if (glow) meta.setEnchantmentGlintOverride(true);
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         if (action != null && !action.isBlank()) {
             meta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING, action);
@@ -631,7 +909,7 @@ public class WarpGui {
         if (meta == null) return item;
         meta.displayName(Text.parseGui(name));
         if (!loreLines.isEmpty()) {
-            List<net.kyori.adventure.text.Component> lore = new ArrayList<>(loreLines.size());
+            List<Component> lore = new ArrayList<>(loreLines.size());
             for (String line : loreLines) {
                 lore.add(Text.parseGui(line));
             }
@@ -646,9 +924,6 @@ public class WarpGui {
         return item;
     }
 
-    /**
-     * Applies a custom texture or cached player profile without blocking the server main thread.
-     */
     private void applyHead(ItemStack item, UUID ownerUuid, String ownerName, String base64Texture) {
         if (item.getType() != Material.PLAYER_HEAD && item.getType() != Material.PLAYER_WALL_HEAD) return;
         ItemMeta rawMeta = item.getItemMeta();
@@ -681,7 +956,7 @@ public class WarpGui {
 
     private void sortWarps(List<PlayerWarp> warps, List<String> favorites, SortMode sortMode) {
         warps.sort((a, b) -> {
-            if (sortMode == SortMode.DEFAULT) {
+            if (sortMode == SortMode.FAVORITES) {
                 int ai = favorites.indexOf(WarpNames.normalize(a.name()));
                 int bi = favorites.indexOf(WarpNames.normalize(b.name()));
                 boolean af = ai >= 0;
@@ -699,7 +974,7 @@ public class WarpGui {
                     int cmp = Long.compare(b.createdAt(), a.createdAt());
                     yield cmp != 0 ? cmp : compareByName(a, b);
                 }
-                case NAME, DEFAULT -> compareByName(a, b);
+                case NAME, FAVORITES -> compareByName(a, b);
             };
         });
     }
@@ -709,6 +984,7 @@ public class WarpGui {
     }
 
     private Map<String, String> baseContext(
+            Player player,
             int page,
             int totalPages,
             RankProfile rank,
@@ -730,9 +1006,17 @@ public class WarpGui {
         ctx.put("%rank_badge%", rank.badge());
         ctx.put("%sort_mode%", sortMode.label());
         ctx.put("%favorites_state%", favoritesOnly ? "<#4ADE80>Attivo" : "<#B8C8D4>Tutti");
-        ctx.put("%featured_cost%", WarpCosts.pretty(plugin, WarpCosts.readFeaturedCost(plugin)));
+        ctx.put("%sponsor_cost%", String.valueOf(plugin.sponsoredCostCoins()));
+        ctx.put("%sponsor_duration%", SponsoredEntry.formatRemaining(plugin.sponsoredDurationMillis() == 0 ? -1L : plugin.sponsoredDurationMillis()));
+        ctx.put("%blazecoins%", formattedBalance(player));
         ctx.put("%store_url%", plugin.rankManager().storeUrl());
         return ctx;
+    }
+
+    public String formattedBalance(Player player) {
+        if (player == null || !plugin.blazeCommonsHook().isAvailable()) return "N/D";
+        OptionalInt bal = plugin.blazeCommonsHook().getBalance(player.getUniqueId());
+        return bal.isPresent() ? bal.getAsInt() + " BlazeCoins" : "N/D";
     }
 
     private String applyPlaceholders(String input, Map<String, String> ctx) {
@@ -756,10 +1040,6 @@ public class WarpGui {
             if (value != null) return String.valueOf(value);
         }
         return rawWorld;
-    }
-
-    private boolean featuredEnabled() {
-        return plugin.getConfig().getBoolean("settings.featured-warps-enabled", true);
     }
 
     private int normalizeSize(int size) {

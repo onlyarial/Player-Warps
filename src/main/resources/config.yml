@@ -4,6 +4,11 @@
 # ==============================================================================
 
 settings:
+  # Menu aperto di default con /pwarp:
+  #   "server"  -> Warp del Server (EssentialsX) + riga Sponsorizzati (se attiva)
+  #   "players" -> Player Warps (ordinati di default per Più visitati)
+  default-menu: "server"
+
   # Lunghezza massima visibile (senza codici colore) del nome di un warp.
   max-warp-name-length: 32
   # Valori di fallback usati se un permesso manuale non è legato a un rank specifico.
@@ -26,10 +31,6 @@ settings:
     check-on-create: true
     check-on-teleport: true
 
-  # Sezione "In Evidenza" in cima al menu dei Player Warps.
-  featured-warps-enabled: true
-  feature-confirmation: true
-
   # Mostra o nasconde la descrizione del warp nella lore dei menu.
   show-descriptions-in-gui: true
 
@@ -38,9 +39,30 @@ settings:
   gui-aliases: []
 
 # ==============================================================================
+#  Slot Sponsorizzati a Tempo (BlazeCommons3 / BlazeCoins)
+#  Mostrati nell'ultima riga della schermata Warp del Server (7 slot di default,
+#  espandibili a 14 in guis/server_warps_menu.yml).
+#  Per disattivare facilmente tutta la funzione: imposta enabled: false.
+# ==============================================================================
+sponsored:
+  enabled: true
+  cost-blazecoins: 250
+  duration-hours: 168 # 7 giorni (0 = permanente)
+  max-per-player: 1
+  allow-extend: true
+  # Se true, solo i rank con allow-sponsored: true (o playerwarps.feature) possono sponsorizzare.
+  require-rank-perk: false
+  # Se true, lo Staff con playerwarps.admin sponsorizza gratis senza scalare BlazeCoins.
+  admin-free: true
+  # Identificativi del Vendor registrato su BlazeCommons3.
+  vendor-id: "playerwarps_sponsor"
+  vendor-name: "PlayerWarps Sponsor"
+  vendor-description: "Sponsorizzazione slot PlayerWarps"
+
+# ==============================================================================
 #  Sistema di Rank (EBLCraft)
 #  La creazione e la gestione dei Player Warps sono riservate ai rank shoppabili.
-#  I giocatori senza rank possono comunque sfogliare la GUI, visitare i warp e
+#  I giocatori senza rank possono comunque sfogliare i menu, visitare i warp e
 #  usare i preferiti. Il riconoscimento avviene automaticamente tramite:
 #   1) Permesso dedicato (es. playerwarps.rank.netherite)
 #   2) Gruppo LuckPerms (primario o ereditato)
@@ -57,7 +79,7 @@ ranks:
     teleport-cooldown-seconds: 5
     allow-colors: false
     allow-hex: false
-    allow-featured: false
+    allow-sponsored: false
     allow-custom-icon: false
     allow-description: false
     max-description-lines: 0
@@ -74,7 +96,7 @@ ranks:
       teleport-cooldown-seconds: 3
       allow-colors: true
       allow-hex: false
-      allow-featured: false
+      allow-sponsored: false
       allow-custom-icon: true
       allow-description: true
       max-description-lines: 3
@@ -90,14 +112,14 @@ ranks:
       teleport-cooldown-seconds: 0
       allow-colors: true
       allow-hex: true
-      allow-featured: true
+      allow-sponsored: true
       allow-custom-icon: true
       allow-description: true
       max-description-lines: 6
 
 # ==============================================================================
 #  Integrazione EssentialsX (Warp del Server)
-#  Mostra una scheda separata con i warp di EssentialsX per i quali il giocatore
+#  Mostra nella schermata iniziale i warp di EssentialsX per i quali il giocatore
 #  possiede i permessi (rispetta per-warp-permission: true / essentials.warps.<nome>).
 # ==============================================================================
 server-warps:
@@ -191,7 +213,7 @@ world-naming:
   world_the_end: "End"
 
 # ==============================================================================
-#  Costi opzionali (disabilitati di default per il sistema basato sui rank)
+#  Costi opzionali di creazione (disabilitati di default: basati sui rank)
 # ==============================================================================
 costs:
   enabled: false
@@ -203,16 +225,6 @@ costs:
       amount: 16
 
   create-warp-money:
-    enabled: false
-    amount: 0.0
-
-  featured-cost:
-    - material: DIAMOND
-      amount: 16
-    - material: EXPERIENCE_BOTTLE
-      amount: 32
-
-  featured-money:
     enabled: false
     amount: 0.0
 

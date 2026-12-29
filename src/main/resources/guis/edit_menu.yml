@@ -69,24 +69,25 @@ edit:
         - ""
         - "<#4FD1FF>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Modifica via chat"
 
-    feature:
+    sponsor:
       slot: 22
       material: NETHER_STAR
-      name: "<#C084FC><b>✦ In Evidenza</b>"
+      name: "<gradient:#F5A347:#F1DFBB><b>✦ Sponsorizza Warp</b></gradient>"
       lore:
-        - "<#B8C8D4>▸ ꜱᴛᴀᴛᴏ: %featured_status%"
-        - "<#B8C8D4>Metti il tuo warp in cima"
-        - "<#B8C8D4>al menu dei Player Warps!"
+        - "<#B8C8D4>▸ ꜱᴛᴀᴛᴏ: %sponsor_status%"
+        - "<#B8C8D4>▸ ᴄᴏꜱᴛᴏ: <#F5A347><b>%sponsor_cost% BlazeCoins</b>"
+        - "<#B8C8D4>▸ ᴅᴜʀᴀᴛᴀ: <#EDF4F8>%sponsor_duration%"
+        - "<#B8C8D4>▸ ꜱᴀʟᴅᴏ: <#F1DFBB>%blazecoins%"
         - ""
-        - "<#C084FC>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Attiva / Gestisci"
+        - "<#4ADE80>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Acquista o estendi (doppia conferma)"
 
-    feature-locked:
+    sponsor-locked:
       slot: 22
       material: GRAY_DYE
-      name: "<#B8C8D4><b>✦ In Evidenza (Bloccato)</b>"
+      name: "<#B8C8D4><b>✦ Sponsorizza (Bloccato)</b>"
       lore:
-        - "<#B8C8D4>Riservato al rank <#C084FC><b>Netherite</b>"
-        - "<#B8C8D4>o allo Staff di EBLCraft."
+        - "<#B8C8D4>Il tuo rank attuale non può"
+        - "<#B8C8D4>sponsorizzare un Player Warp."
         - ""
         - "<#F5A347>▸ ᴄʟɪᴄᴋ <#B8C8D4>— Scopri su store.eblcraft.it"
 
